@@ -5,4 +5,89 @@ setInterval(rotatePill,6000);
 })();
 </script>
 
+<style>
+/* ===== Interface épurée style iPhone (Réglages) — remplace couleurs, dégradés et effets ===== */
+:root,html[data-style],html[data-style][data-light]{
+  --bg:#F2F2F7!important;--card:#FFFFFF!important;--card2:#FFFFFF!important;--sep:#C6C6C8!important;
+  --text:#000000!important;--sec:#8A8A8E!important;
+  --acc:#007AFF!important;--on:#FFFFFF!important;--up:#34C759!important;--down:#FF3B30!important;--warn:#FF9500!important;
+  --g1:#007AFF!important;--g2:#007AFF!important;--glow:transparent!important;--gl:transparent!important;--gl2:transparent!important;
+  --tile:#007AFF!important;--tileon:#FFFFFF!important;
+  --fill:rgba(118,118,128,.12)!important;--fill2:rgba(118,118,128,.2)!important;
+  --hair:transparent!important;--glass:rgba(249,249,249,.94)!important;
+  --ti1:#000000!important;--ti2:#000000!important;--ti3:#FFFFFF!important;
+  --font:-apple-system,BlinkMacSystemFont,"SF Pro Text","Helvetica Neue",system-ui,sans-serif!important;
+  --disp:var(--font)!important;--mono:var(--font)!important;
+  color-scheme:light!important;
+}
+@media (prefers-color-scheme:dark){
+  :root,html[data-style],html[data-style][data-light]{
+    --bg:#000000!important;--card:#1C1C1E!important;--card2:#2C2C2E!important;--sep:#38383A!important;
+    --text:#FFFFFF!important;--sec:#8D8D93!important;
+    --acc:#0A84FF!important;--g1:#0A84FF!important;--g2:#0A84FF!important;--tile:#0A84FF!important;
+    --up:#30D158!important;--down:#FF453A!important;--warn:#FF9F0A!important;
+    --fill:rgba(118,118,128,.24)!important;--fill2:rgba(118,118,128,.32)!important;
+    --glass:rgba(22,22,24,.9)!important;--ti1:#FFFFFF!important;--ti2:#FFFFFF!important;--ti3:#1C1C1E!important;
+    color-scheme:dark!important;
+  }
+}
+/* fond et typo unis */
+body{background:var(--bg)!important;background-image:none!important;font-family:var(--font)!important;letter-spacing:-.01em}
+body::before{background:var(--bg)!important}
+h1,h2,h3,.brand,.brand span,.screen h1,.title-xl,.sec-h h2,.card h3,.big,.num.big,.num b,b.num,.invbig>b,.hstat b,.fv b{font-family:var(--font)!important}
+.screen h1,.fxh h1,.hhero h1{font-size:34px!important;font-weight:700!important;letter-spacing:-.02em!important;color:var(--text)!important}
+/* petits titres : gris discret, sans code ni majuscules forcées */
+.eyebrow,.fxk,.fxl,.hstat .hl,.hhero .hdate,.glpop .gk,.pg{font-family:var(--font)!important;font-size:13px!important;font-weight:400!important;letter-spacing:0!important;text-transform:none!important;color:var(--sec)!important}
+.eyebrow::before,.fxk::after{content:none!important;display:none!important}
+/* toutes les cartes = blocs groupés, sans reflet ni contour */
+.card,.grp,.acard,details.more,.list,.mini,.wg,.tick,.rk,.cover,.hnew,.hnew.big,.qt,.bact2,.bact3,.statgrid div,.navrow button,.deep,.cta,.fc,.fig,.hero,.hero-w,.hhero,.news-top,.pwcard,.amfmode,.plan,.bdg,.lockrow,.baid,.baid.none{background:var(--card)!important;background-image:none!important;box-shadow:none!important;border-color:transparent!important;color:var(--text)!important;border-radius:12px!important}
+.card,.hhero,.hero,.cover,.deep,.cta,.fc,.fig{padding:16px!important}
+.cover{min-height:0!important}
+.cover .ghost,.hwave,.hhero::after,.bact1::after{display:none!important}
+.hero .big,.hero-w .big,h1.ti,.invbig>b,.invbig b{background:none!important;-webkit-background-clip:border-box!important;background-clip:border-box!important;color:var(--text)!important}
+.hero .eyebrow,.hero .note,.hero .muted,.hhero .hline{color:var(--sec)!important;opacity:1!important}
+.hstat{background:var(--fill)!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;color:var(--text)!important;border-radius:10px!important}
+.hstat .hs2,.hstat b small{color:var(--sec)!important}
+.pwcard.pw-premium,.pwcard.pw-budget,.cover.done,.plan[aria-pressed="true"]{box-shadow:inset 0 0 0 2px var(--acc)!important}
+/* bouton principal : bleu plein, simple */
+.bact1,.tkbig,.scbig,.amfmode.main{background:var(--acc)!important;background-image:none!important;color:#fff!important;box-shadow:none!important;border-radius:12px!important}
+.bact1 small,.tkbig small{color:#fff!important;opacity:.85}
+.bact2 .ico,.bact3 .ico{color:var(--acc)!important}
+.bact3 .bai2.ico,.hico,.pico{background:var(--fill)!important}
+.btn{background:var(--acc)!important;color:#fff!important;border-radius:12px!important;height:50px;font-size:17px;font-weight:600;box-shadow:none!important}
+.btn.ghost{background:var(--fill)!important;color:var(--acc)!important;border:0!important}
+.btn.small{height:36px;font-size:15px}
+/* lignes de liste style Réglages */
+.item,.lrow,.nrow{min-height:44px}
+.item+.item{border-top:0!important;background-image:linear-gradient(var(--sep),var(--sep));background-size:calc(100% - 16px) .5px;background-position:16px 0;background-repeat:no-repeat}
+.item .t,.lrow .t{font-weight:400!important;font-size:17px!important}
+.sec-h{margin:8px 16px -14px!important}
+.sec-h h2{font-size:13px!important;font-weight:400!important;text-transform:uppercase;letter-spacing:.02em!important;color:var(--sec)!important}
+/* en-tête et barre d'onglets : verre iOS, sans lueur */
+.top{background:var(--glass)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;box-shadow:0 .5px 0 var(--sep)!important}
+.tabs{background:var(--glass)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;border-top:0!important;box-shadow:0 -.5px 0 var(--sep)!important}
+.tab[aria-current="page"]::before{display:none!important}
+.tab[aria-current="page"] svg{filter:none!important;transform:none!important}
+.tab[aria-current="page"]{color:var(--acc)!important}
+.tab{font-size:10px!important;font-weight:500!important}
+/* contrôles */
+.seg{background:var(--fill)!important;border-radius:9px!important;padding:2px!important}
+.seg button{height:32px;border-radius:7px!important;font-size:13px!important}
+.seg button[aria-pressed="true"]{background:var(--card2)!important;color:var(--text)!important;box-shadow:0 3px 8px rgba(0,0,0,.12)!important}
+.chip{background:var(--fill)!important;border:0!important}
+.chip[aria-pressed="true"],.btabs button[aria-selected="true"]{background:var(--acc)!important;color:#fff!important}
+.btabs button{background:var(--fill)!important}
+.bar i,.pbar i{background:var(--acc)!important}
+.search,.srch input,.field input[type=number],.field input[type=text],.wzf input[type=number],.bdate,.remtxt,.chatform input{background:var(--fill)!important;border:0!important;border-radius:10px!important}
+.gl{background:none!important;color:var(--acc)!important;font-weight:500!important}
+.gl:hover,.gl:focus-visible,.gl[aria-expanded="true"]{background:var(--fill)!important;color:var(--acc)!important}
+.sheet{background:var(--bg)!important;border-radius:12px 12px 0 0!important}
+.sheet .card{background:var(--card)!important}
+.toast{background:var(--card2)!important;color:var(--text)!important;box-shadow:0 8px 30px rgba(0,0,0,.18)!important}
+.msg.me{background:var(--acc)!important;color:#fff!important}
+/* moins d'animations décoratives */
+.home>*{animation:none!important}
+.card .list{margin-inline:-16px!important;background:transparent!important}
+</style>
+
 </body></html>
