@@ -11,3 +11,5 @@ supabase
 build*.js
 netlify.toml
 wrangler.jsonc
+outils
+.github
