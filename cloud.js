@@ -257,12 +257,42 @@
     }
   };
 
+  /* ---------- IA (lecture de photos, coach) : passe par /api/ia, voir worker/index.js ---------- */
+  function iaErr(code) { return Object.assign(new Error(code), { code: code }); }
+  function toDataUrl(blob) {
+    return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ko(iaErr("image_rejected")); }; r.readAsDataURL(blob); });
+  }
+  function ia(prompt, opt) {
+    opt = opt || {};
+    return Promise.all([session(), Promise.all((opt.images || []).map(toDataUrl))]).then(function (a) {
+      return a[0].sb.auth.getSession().then(function (r) {
+        var t = r.data && r.data.session && r.data.session.access_token;
+        return fetch("/api/ia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ prompt: prompt, images: a[1] }) });
+      });
+    }).then(function (r) {
+      return r.json().catch(function () { return {}; }).then(function (j) {
+        if (!r.ok || !j.text) throw iaErr(j.error || (r.status === 429 ? "rate_limited" : "ia"));
+        if (opt.onText) opt.onText({ text: j.text });
+        return { text: j.text };
+      });
+    });
+  }
+  ia.limits = function () { return Promise.resolve({ images: { maxCount: 6 } }); };
+  ia.json = function (prompt, opt) {
+    return ia(prompt, opt).then(function (r) {
+      var t = r.text, i = t.search(/[\[{]/), j = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
+      if (i < 0 || j < i) throw iaErr("json");
+      try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw iaErr("json"); }
+    });
+  };
+
   window.FinlyCloud = {
     account: account,
     use: function (name) {
       if (name === "user") return session().then(function (s) { return makeUser(s.sb, s.user); });
       if (name === "db") return session().then(function (s) { return makeDb(s.sb); });
-      // IA intégrée et enregistrement de fichiers : fonctions propres à claude.ai,
+      if (name === "sample") return Promise.resolve(ia);
+      // Enregistrement de fichiers : fonction propre à claude.ai,
       // l'appli bascule automatiquement sur ses solutions de secours.
       return Promise.reject(Object.assign(new Error("indisponible"), { code: "unavailable" }));
     }

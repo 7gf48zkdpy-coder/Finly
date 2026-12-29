@@ -11,5 +11,6 @@ Ouvrez le lien dans **Safari** → bouton **Partager** → **Sur l'écran d'accu
 - Le compte créé avec l'e-mail du créateur devient automatiquement le **compte créateur** (tableau de bord, codes, liens de paiement).
 
 ## Bon à savoir
-- **IA intégrée** et **enregistrement direct de fichiers** étaient des fonctions propres à claude.ai : l'appli affiche ses textes et solutions de secours à la place.
+- **IA** (lecture des photos, coach) : passe par `worker/index.js` et l'IA de Cloudflare (Workers AI), sur Cloudflare seulement.
+- **Enregistrement direct de fichiers** : fonction propre à claude.ai, l'appli affiche ses textes et solutions de secours à la place.
 - **Hébergement** : Netlify. **Base de données** : Supabase.
