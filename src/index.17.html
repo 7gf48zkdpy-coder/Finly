@@ -14,26 +14,28 @@ function screenProfil(){
    seg;
   if(pt==='regl')return head+
    '<div class="cta"><span class="dot pm">★</span><div class="grow"><div style="font-size:17px;font-weight:600">Abonnement</div><div class="note">'+esc(planLine())+'</div></div><button class="btn small'+(hasBudgetPlus()?' ghost':'')+'" data-paywall="1">'+(hasBudgetPlus()?'Gérer':'Voir les offres')+'</button></div>'+
-   bizProfile()+'<div class="eyebrow">Thème de l’app</div><div class="card"><div class="themes" role="group" aria-label="Thème">'+th+'</div></div>'+
+   bizProfile()+'<div class="grp"><button class="lrow" data-tour="1"><span class="dot">?</span><span style="flex:1" class="t">Revoir la visite guidée</span><span class="muted">›</span></button></div>'+
    (false?'<div class="eyebrow">Accès complet</div><div class="card"><div class="row"><h3>Mode créateur</h3><button class="chip" data-admin="toggle" aria-pressed="'+(!!S.admin)+'">'+(S.admin?'Activé':'Désactivé')+'</button></div><div class="note">Aucune pause entre les quiz, examen et révision toujours ouverts, et réglages libres pour tester chaque écran.</div>'+(S.admin?
  '<div class="field"><label for="adRank">Rang</label><select id="adRank" class="search">'+RANKS.map(function(r,i){return '<option value="'+(i+1)+'"'+(S.rank===i+1?' selected':'')+'>Rang '+(i+1)+' · '+r+'</option>'}).join('')+'</select></div>'+
  '<div class="field"><label for="adLeague">Ligue</label><select id="adLeague" class="search">'+LEAGUES.map(function(l,i){return '<option value="'+i+'"'+(S.lg.league===i?' selected':'')+'>'+l+'</option>'}).join('')+'</select></div>'+
  '<div class="grid2"><button class="btn small" data-admin="hex">Allumer l’Hexagone</button><button class="btn small" data-admin="lessons">Valider toutes les leçons</button><button class="btn small ghost" data-admin="week">Clore la semaine</button><button class="btn small ghost" data-admin="t212">Réinit. Trading 212</button><button class="btn small ghost" data-admin="onb">Revoir l’accueil</button><button class="btn small ghost" data-admin="free">Tester l’offre Gratuite</button></div>':'')+'</div>':'')+
-   '<div class="card"><h3>Recommencer à zéro</h3><div class="note">Efface ton budget, tes papiers et ton plan sur cet appareil.</div><div id="resetZone"><button class="btn ghost" data-reset="ask">Réinitialiser</button></div></div>'+
-   '<div class="grp">'+[['mentions','Mentions légales'],['cgu','Conditions d’utilisation et de vente'],['confid','Confidentialité et données'],['avert','Risques et limites']].map(function(x){return '<button class="lrow" data-legal="'+x[0]+'"><span style="flex:1" class="t">'+x[1]+'</span><span class="muted">›</span></button>'}).join('')+'</div>'+
+   more('rgmore','Informations légales et données','Conditions, confidentialité, réinitialisation','<div class="card"><h3>Recommencer à zéro</h3><div class="note">Efface ton budget, tes papiers et ton plan sur cet appareil.</div><div id="resetZone"><button class="btn ghost" data-reset="ask">Réinitialiser</button></div></div>'+
+   '<div class="grp">'+[['mentions','Mentions légales'],['cgu','Conditions d’utilisation et de vente'],['confid','Confidentialité et données'],['avert','Risques et limites']].map(function(x){return '<button class="lrow" data-legal="'+x[0]+'"><span style="flex:1" class="t">'+x[1]+'</span><span class="muted">›</span></button>'}).join('')+'</div>')+
    '<p class="note">Finly est un outil pédagogique de gestion d’argent. Rien ici n’est un conseil en investissement.</p></div>';
   return head+
    '<div class="list"><div class="item"><div class="grow"><div class="t">Savoir</div></div><span style="font-weight:700;color:var(--acc)">'+rankLine()+'</span></div><div class="item"><div class="grow"><div class="t">Leçons validées</div></div><span class="num" style="font-weight:700">'+LORDER.filter(function(id){return S.passed[id]}).length+' / '+LORDER.length+'</span></div><div class="item"><div class="grow"><div class="t">Série</div></div><span class="num" style="font-weight:700">'+(S.lg&&S.lg.streak||0)+' jour'+((S.lg&&S.lg.streak||0)>1?'s':'')+'</span></div></div>'+
    '<div class="eyebrow">Ta maîtrise</div><div class="card" style="align-items:center">'+hexSvg(170)+'</div>'+strengthsCard()+badgesCard()+
    more('hex','Les 6 côtés de l’Hexagone','Ce qu’il faut faire pour allumer chaque compétence','<div class="list">'+sides+'</div>')+'</div>';
 }
+function dettesLink(c){var L=bud().debts.filter(function(d){return !d.doc&&(+d.bal||0)>0}),t=L.reduce(function(a,d){return a+(+d.bal||0)},0);
+  return '<div class="grp"><button class="lrow" data-go="dettes"><span class="dot">🏦</span><span style="flex:1;min-width:0"><span class="t" style="display:block">Dettes et crédits</span><span class="s" style="display:block">'+(L.length?eur0(t)+' à rembourser':'Voir mon plan pour m’en sortir')+'</span></span><span class="muted">›</span></button></div>'}
 function render(){
   ensureWeek(); checkSkills(); save(); renderTabs();
   var v=$('#view');
   if(tab==='marches')tab='accueil';if(S.ptab==='ligue')S.ptab='prog';
   var bb=bud(),cc=bCalc();if(tab==='budget'||['apprendre','actus','portefeuille','marches'].indexOf(tab)>=0)tab='accueil';
   if(tab==='accueil'&&bb.btab&&bb.btab!=='home'&&bb.btab!=='plan'){var mp={papiers:'papiers',depenses:'depenses',suivi:'depenses',dettes:'dettes',objectifs:'epargne'}[bb.btab];if(mp){FX.dep=bb.btab==='suivi'?'suivi':'budget';tab=mp;bb.btab='home';renderTabs()}}
-  v.innerHTML = tab==='depenses'?fxDepenses(cc):tab==='papiers'?fxPage('Papiers','Factures, amendes, mises en demeure',bPapersPage()):tab==='dettes'?fxPage('Dettes','Crédits, retards et plan de sortie',bDettes(cc)):tab==='epargne'?fxEpargne(cc):tab==='profil'?screenProfil():screenBudget();
+  v.innerHTML = tab==='depenses'?fxDepenses(cc):tab==='papiers'?fxPage('À payer','',bPapersPage()+dettesLink(cc)):tab==='dettes'?'<div class="screen budget"><button class="bback" data-go="papiers">‹ À payer</button><h1 class="bsubh">Dettes et crédits</h1><div id="bbody" class="bbody">'+bDettes(cc)+'</div></div>':tab==='epargne'?fxEpargne(cc):tab==='profil'?screenProfil():screenBudget();
 }
 function softRefresh(){
   // light refresh of live numbers without rebuilding inputs

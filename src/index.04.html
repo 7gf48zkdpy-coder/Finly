@@ -258,7 +258,7 @@ function accountCard(){var me=ACC.me||{},nm=me.name||'',on=ACC.state==='ok';
 function pseudoOk(v){return /^[A-Za-zÀ-ÿ0-9_.\-]{3,20}$/.test(v)}
 function onboard(force){if(!force&&S.onb)return;if(!force&&$('#layer').innerHTML)return;var me=ACC.me||{},sug=S.pseudo||((me.name||'').split(' ')[0]||'').replace(/[^A-Za-zÀ-ÿ0-9_.\-]/g,'').slice(0,20);
   sheet('<div class="sheet-top"><span class="k">'+(force?'Ton pseudo':'Bienvenue')+'</span>'+(force||S.onb?'<button class="xbtn" data-close="1" aria-label="Fermer">✕</button>':'<span></span>')+'</div>'+
-   (force?'':'<div class="brand-big">'+LOGO+'</div><h2 class="title-xl">Ton argent,<br>enfin clair.</h2><p class="note" style="font-size:16px">Budget, factures, dettes et plan d’épargne : l’app te dit quoi payer, combien mettre de côté et comment investir.</p>')+
+   (force?'':'<div class="brand-big">'+LOGO+'</div><h2 class="title-xl">Ton argent,<br>enfin clair.</h2><p class="note" style="font-size:16px">Envoie une photo, l’app range tout et te dit ce qu’il te reste.</p>')+
    '<div class="acct">'+'<div class="pic">'+(me.avatarUrl&&me.id?'<img alt="" src="'+esc(me.avatarUrl)+'">':ICO.user)+'</div><div class="grow"><div class="nm">'+(ACC.state==='ok'?'Connecté avec ton compte':'Mode invité')+'</div><div class="note">'+(ACC.state==='ok'?esc(me.name||'')+' · progression sauvegardée en ligne':'Progression gardée sur cet appareil')+'</div></div></div>'+
    '<form id="pseForm" class="field"><label for="pseIn">Ton pseudo</label><input type="text" id="pseIn" maxlength="20" autocomplete="off" value="'+esc(sug)+'" placeholder="ex. Lea_26"><span class="note" id="pseErr">3 à 20 caractères : lettres, chiffres, _ . -</span>'+
    

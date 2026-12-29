@@ -56,7 +56,7 @@ h1,h2,h3,.brand,.brand span,.screen h1,.title-xl,.sec-h h2,.card h3,.big,.num.bi
 .bact3 .bai2.ico,.hico,.pico{background:var(--fill)!important}
 .btn{background:var(--acc)!important;color:#fff!important;border-radius:12px!important;height:50px;font-size:17px;font-weight:600;box-shadow:none!important}
 .btn.ghost{background:var(--fill)!important;color:var(--acc)!important;border:0!important}
-.btn.small{height:36px;font-size:15px}
+.btn.small{height:auto!important;min-height:36px;padding-block:7px!important;line-height:1.2;font-size:15px}
 .grid2>.btn.small{height:auto!important;min-height:44px;padding:10px 12px;line-height:1.2;text-align:center}
 .btn .i16{margin-right:0;flex:none}
 /* lignes de liste style Réglages */
@@ -76,6 +76,27 @@ h1,h2,h3,.brand,.brand span,.screen h1,.title-xl,.sec-h h2,.card h3,.big,.num.bi
    et le menu du bas remonte. La page fait donc toujours au moins la hauteur réelle de l'écran. */
 @media (display-mode:standalone){html{height:auto!important;min-height:max(100vh,calc(100% + env(safe-area-inset-top,0px)))!important}}
 html.standalone{height:auto!important;min-height:max(100vh,calc(100% + env(safe-area-inset-top,0px)))!important}
+/* bouton + central, accueil, visite guidée */
+.tabplus{justify-content:center;padding:0!important}
+.tabplus>span{width:50px;height:50px;border-radius:25px;background:var(--acc);color:#fff;display:flex;align-items:center;justify-content:center;box-shadow:0 4px 12px rgba(0,122,255,.3)}
+.tabplus svg{width:26px;height:26px}
+.tab{font-size:11px!important}
+.hhello{padding-top:10px}.hhello h1{margin:0}
+.bhero2{text-align:left}
+.hsend{flex-direction:row!important;align-items:center;text-align:left;border:0;background:var(--acc)!important;color:#fff!important;gap:14px}
+.hsend b{display:block;font-size:17px;font-weight:600}.hsend small{font-size:14px;opacity:.9}.hsendi{font-size:28px;line-height:1}
+.stl{display:flex;flex-direction:column}
+.str{display:flex;align-items:center;gap:12px;min-height:50px;border:0;background:none;color:var(--text);font-size:16px;text-align:left;padding:0;width:100%}
+.str .grow{flex:1}
+.str+.str{border-top:.5px solid var(--sep)}
+.str .bd{flex:none;width:28px;height:28px;border-radius:14px;display:flex;align-items:center;justify-content:center;background:var(--fill);color:var(--sec);font-size:14px;font-weight:600}
+.str.now .bd{background:var(--acc);color:#fff}.str.now{font-weight:600}.str.ok .bd{background:var(--up);color:#fff}.str.ok{color:var(--sec)}
+#tour{position:fixed;inset:0;z-index:70}
+.tspot{position:absolute;border-radius:30px;box-shadow:0 0 0 200vmax rgba(0,0,0,.6);pointer-events:none}
+.tbub{position:absolute;background:var(--card);color:var(--text);border-radius:16px;padding:16px;display:flex;flex-direction:column;gap:8px;box-sizing:border-box;font-size:16px;line-height:1.4}
+.tbub>b{font-size:19px}.tbub>span{color:var(--sec)}.tbub>.row{margin-top:6px}
+.tbub>i{position:absolute;bottom:-7px;width:16px;height:16px;background:var(--card);transform:rotate(45deg)}
+.tdots{display:flex;gap:6px}.tdots em{width:7px;height:7px;border-radius:4px;background:var(--fill2)}.tdots em.on{background:var(--acc)}
 /* contrôles */
 .seg{background:var(--fill)!important;border-radius:9px!important;padding:2px!important}
 .seg button{height:32px;border-radius:7px!important;font-size:13px!important}

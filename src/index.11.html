@@ -30,7 +30,7 @@ function fracCheck(){var x=$('#frX');if(!x)return;var o=fracRead(),P=o.plan,t=ym
   if(pi&&!FRED.paid&&P.first){var k=0;while(k<P.n&&planDate(P,k)<=t)k++;P.paid=k;pi.value=k}
   if(!(o.a>0)||!P.first){x.textContent='';return}
   var h=[];for(var i=0;i<P.n;i++)h.push((i<P.paid?'✓ ':'')+eurD(planAmt(o,i))+' le '+frShort(planDate(P,i)));x.textContent=h.join(' · ')}
-function fracSection(){var L=fracOpen();if(!L.length)return '<button class="btn ghost small" data-fracnew="Klarna">🛍 Ajouter un paiement Klarna, Alma, PayPal…</button>';
+function fracSection(){var L=fracOpen();if(!L.length)return '';
   var rem=L.reduce(function(a,d){return a+docLeft(d)},0),mk=bmonth(),due=0;
   L.forEach(function(d){var I=docPlanInfo(d);if(!I)return;for(var i=I.paid;i<I.n;i++)if(planDate(d.plan,i).slice(0,7)===mk)due+=planAmt(d,i)});
   return '<div class="fxsec"><h2>En plusieurs fois</h2><span class="num">reste '+eurD(rem)+'</span></div><div class="grp">'+L.map(docRow).join('')+'</div><p class="note" style="text-align:center">'+(due>0?'Encore '+eurD(due)+' à payer ce mois-ci.':'Plus rien à payer ce mois-ci.')+' <button class="lnk" data-fracnew="Klarna">Ajouter un achat</button></p>'}
@@ -151,6 +151,31 @@ document.addEventListener('click',function(e){var t=e.target.closest('[data-frac
   var d=(bud().docs||[]).filter(function(x){return x.id===t.dataset.fracpushok})[0],v=$('#fpD').value;if(!d||!d.plan)return;if(!v){toast('Indique la nouvelle date');return}
   planPush(d,v,bnum($('#fpF').value));docSync(bud());save();render();docView(d.id);toast('Échéance déplacée au '+frShort(v))});
 
+/* ----- premiers pas : 3 choses à faire, puis la carte disparaît ----- */
+function startSteps(){var b=bud(),tx=Object.keys(b.tx).some(function(m){return (b.tx[m]||[]).length});return [
+  ['Ajoute ton salaire ou tes aides',b.inc.length>0,'data-binc="new"'],
+  ['Ajoute une dépense',b.exp.length>0||tx,'data-badd="1"'],
+  ['Envoie une facture ou une capture',(b.docs||[]).length>0||tx||(S.real||[]).length>0,'data-env="1"']]}
+function startCard(){if(S.started)return '';var L=startSteps(),n=L.filter(function(x){return x[1]}).length;if(n===3)return '';var now1=L.findIndex(function(x){return !x[1]});
+  return '<div class="card"><div class="row"><h3>Pour commencer</h3><span class="note">'+n+' sur 3</span></div><div class="stl">'+L.map(function(x,i){return '<button class="str'+(x[1]?' ok':i===now1?' now':'')+'" '+(x[1]?'disabled':x[2])+'><span class="bd">'+(x[1]?'✓':i+1)+'</span><span class="grow">'+x[0]+'</span>'+(x[1]?'':'<span class="muted">›</span>')+'</button>'}).join('')+'</div>'+(n?'<button class="lnk" data-startno="1" style="align-self:center">Masquer</button>':'')+'</div>'}
+/* ----- visite guidée ----- */
+var TOUR=null,TOURS=[
+ ['.tabplus > span','Tout commence ici','Touche + et envoie une photo ou une capture. L’IA reconnaît ce que c’est et le range. Tu peux aussi saisir à la main.'],
+ ['[data-tab="depenses"]','Ton budget','Ce que tu gagnes, ce que tu dépenses, et ce qu’il te reste chaque mois.'],
+ ['[data-tab="papiers"]','À payer','Factures, amendes, Klarna, crédits. L’app te prévient avant chaque date.'],
+ ['[data-tab="epargne"]','Ton épargne','Tes objectifs et tes placements, au même endroit.']];
+function tourGo(i){var old=$('#tour');if(old)old.remove();if(i==null||i>=TOURS.length){TOUR=null;S.tour=1;save();render();return}
+  var s=TOURS[i],el=$(s[0]);if(!el){tourGo(i+1);return}TOUR=i;var r=el.getBoundingClientRect(),p=s[0].indexOf('tabplus')>=0?7:2,d=document.createElement('div');d.id='tour';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-label','Visite guidée');
+  var x=r.left+r.width/2,w=Math.min(340,innerWidth-32),l=Math.max(16,Math.min(innerWidth-w-16,x-w/2));
+  d.innerHTML='<div class="tspot" style="left:'+(r.left-p)+'px;top:'+(r.top-p)+'px;width:'+(r.width+2*p)+'px;height:'+(r.height+2*p)+'px"></div><div class="tbub" style="left:'+l+'px;width:'+w+'px;bottom:'+(innerHeight-r.top+p+14)+'px"><i style="left:'+(x-l-8)+'px"></i><b>'+s[1]+'</b><span>'+s[2]+'</span><div class="row"><span class="tdots">'+TOURS.map(function(_,k){return '<em'+(k===i?' class="on"':'')+'></em>'}).join('')+'</span><span style="display:flex;gap:8px"><button class="lnk" data-tourx="1">'+(i===TOURS.length-1?'':'Passer')+'</button><button class="btn small" data-tourn="1">'+(i===TOURS.length-1?'C’est parti':'Suivant')+'</button></span></div></div>';
+  document.body.appendChild(d);var b=d.querySelector('[data-tourn]');if(b)b.focus({preventScroll:true})}
+function tourStart(){closeSheet();tab='accueil';render();window.scrollTo(0,0);setTimeout(function(){tourGo(0)},80)}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-tour],[data-tourn],[data-tourx],[data-startno]');if(!t)return;var d=t.dataset;
+  if(d.startno){S.started=1;save();render();return}if(d.tour){tourStart();return}if(d.tourx){tourGo(null);return}tourGo(TOUR+1)});
+window.addEventListener('resize',function(){if(TOUR!=null)tourGo(TOUR)});
+/* première ouverture : après la connexion et le pseudo, quand rien d'autre n'est affiché */
+setInterval(function(){if(S.tour||TOUR!=null||!S.onb||tab!=='accueil'||$('#layer').innerHTML||document.documentElement.classList.contains('ac-on')||document.getElementById('ac')||ACC.state==='wait'||ACC.state==='sync')return;tourStart()},900);
+
 /* ----- tout envoyer : l'IA reconnaît ce que c'est et le range ----- */
 var ENV={imgs:[],res:null,busy:0,err:''};
 var ENVT={ticket:['🧾','Ticket'],papier:['✉','Papier à payer'],depense:['🛒','Dépense régulière'],revenu:['💶','Revenu'],credit:['🏦','Crédit'],fractionne:['🛍','Paiement en plusieurs fois'],placements:['📈','Mes placements'],releve:['🏛','Relevé bancaire']};
@@ -158,14 +183,14 @@ function envFree(){ENV.imgs.forEach(function(x){try{URL.revokeObjectURL(x.url)}c
 function envOpen(){envFree();ENV={imgs:[],res:null,busy:0,err:''};envRender()}
 function envRender(){var R=ENV.res,body;
   if(R)body=(R.length?R.map(envCard).join('')+'<button class="btn" data-envsave="1">'+(R.length>1?'Tout enregistrer':'Enregistrer')+'</button>':'<div class="note">Plus rien à enregistrer.</div>')+'<p class="note">L’IA peut se tromper : vérifie les montants et les dates. <button class="lnk" data-env="1">Envoyer autre chose</button></p>';
-  else body='<div class="note" style="font-size:15px">Ticket, facture, amende, fiche de paie, capture Klarna, relevé de banque, portefeuille Trading 212… Envoie tout, même mélangé : l’IA reconnaît et range.</div>'+
+  else body='<div class="note" style="font-size:15px">Envoie une photo ou une capture : ticket, facture, Klarna, fiche de paie, relevé, Trading 212… L’IA reconnaît et range.</div>'+
    (ENV.imgs.length?'<div class="scthumbs">'+ENV.imgs.map(function(x,i){return '<div class="scth"><img src="'+x.url+'" alt="Image '+(i+1)+'">'+(ENV.busy?'':'<button class="xbtn" data-envdel="'+i+'" aria-label="Retirer cette image">✕</button>')+'</div>'}).join('')+(ENV.busy||ENV.imgs.length>=6?'':'<label class="scth scadd" for="envIn" aria-label="Ajouter">＋<small>Ajouter</small></label>')+'</div>':
     '<label class="scbig" for="envIn"><span>📥</span><b>Choisir ou prendre en photo</b><small>Photos, captures d’écran, PDF, fichier de banque · 6 à la fois</small></label>')+
    '<input type="file" id="envIn" accept="image/*,application/pdf,.pdf,.csv,.ofx,.qfx,.txt,text/csv,text/plain,application/x-ofx" multiple hidden>'+
    (ENV.err?'<div class="btip t-down"><div>'+esc(ENV.err)+'</div></div>':'')+
    (ENV.imgs.length?'<button class="btn" data-envgo="1"'+(ENV.busy?' disabled':'')+'>'+(ENV.busy?'L’IA regarde ce que c’est…':ENV.err?'Réessayer':'Lire avec l’IA')+'</button>':'')+
-   qNote('scan')+'<div class="note">Les images servent seulement à la lecture, elles ne sont pas enregistrées. <button class="lnk" data-bman="1">Saisir à la main</button></div>';
-  sheet('<div class="sheet-top"><span class="k">'+(R?R.length+' élément'+(R.length>1?'s':'')+' reconnu'+(R.length>1?'s':''):'Lecture automatique')+'</span><button class="xbtn" data-close="1" aria-label="Fermer">✕</button></div><h2 class="title-xl">'+(R?'C’est bien ça ?':'Tout envoyer')+'</h2>'+body)}
+   (ENV.busy?'':'<button class="btn ghost" data-bman="1">✎ Saisir à la main</button>')+qNote('scan')+'<div class="note" style="text-align:center">Les images ne sont pas enregistrées.</div>';
+  sheet('<div class="sheet-top"><span class="k">'+(R?R.length+' élément'+(R.length>1?'s':'')+' reconnu'+(R.length>1?'s':''):'Lecture automatique')+'</span><button class="xbtn" data-close="1" aria-label="Fermer">✕</button></div><h2 class="title-xl">'+(R?'C’est bien ça ?':'Ajouter')+'</h2>'+body)}
 function envF(i,k,lab,v,type){return '<div class="field"><label for="ev'+i+k+'">'+lab+'</label><input id="ev'+i+k+'" data-envf="'+i+'|'+k+'" '+(type==='date'?'class="bdate" type="date"':type==='text'?'type="text" maxlength="60" autocomplete="off"':'type="number" inputmode="decimal" step="any" min="0"')+' value="'+esc(v==null?'':String(v))+'"></div>'}
 function envS(i,k,lab,opts,v){return '<div class="field"><label for="ev'+i+k+'">'+lab+'</label><select id="ev'+i+k+'" class="search" data-envf="'+i+'|'+k+'">'+opts.map(function(o){return '<option value="'+esc(o[0])+'"'+(String(o[0])===String(v)?' selected':'')+'>'+esc(o[1])+'</option>'}).join('')+'</select></div>'}
 function envCard(r,i){var T=ENVT[r.type],two=function(a,b){return '<div class="btxrow">'+a+b+'</div>'},f='';
@@ -291,8 +316,8 @@ function b5030(c){if(!c.inc)return '';var rows=[['Besoins essentiels','dont cré
    rows.map(function(r){var p=r[2]/c.inc*100,ok=r[3]===20?p>=r[3]:p<=r[3]+2;return '<div class="b53"><div class="row"><span>'+r[0]+'</span><span class="num"><b>'+nf0.format(p)+' %</b> <span class="muted">/ '+r[3]+' %</span></span></div><div class="b53bar"><i style="width:'+Math.min(100,p)+'%;background:'+r[4]+'"></i><s style="left:'+r[3]+'%"></s></div>'+(ok?'':'<div class="note" style="color:var(--warn)">'+(r[3]===20?'Il manque '+eur0((0.2-p/100)*c.inc)+' par mois pour atteindre 20 %.':'Au-dessus du repère de '+eur0((p-r[3])/100*c.inc)+' par mois.')+'</div>')+'</div>'}).join('')+'</div>'}
 function bTabs(){var b=bud(),T=[['plan','Mon plan'],['depenses','Dépenses'],['suivi','Ce mois-ci'],['dettes','Dettes'],['objectifs','Objectifs']];
   return '<div class="btabs" role="tablist">'+T.map(function(t){return '<button role="tab" data-btab="'+t[0]+'" aria-selected="'+(b.btab===t[0])+'">'+t[1]+'</button>'}).join('')+'</div>'}
-var FX={dep:'budget'};
-function fxPage(t,sub,body){return '<div class="screen budget"><div class="hdr fxh"><div><div class="fxk">'+t+'</div><h1>'+sub+'</h1></div></div><div id="bbody" class="bbody">'+body+'</div></div>'}
+var FX={dep:'budget',ep:'objectifs'};
+function fxPage(t,sub,body){return '<div class="screen budget"><div class="hdr fxh"><div><h1>'+t+'</h1></div></div><div id="bbody" class="bbody">'+body+'</div></div>'}
 function fxDepenses(c){return fxPage('Budget','Ce qui rentre, ce qui sort','<div class="seg" role="group" aria-label="Vue"><button data-fxdep="budget" aria-pressed="'+(FX.dep!=='suivi')+'">Mon budget</button><button data-fxdep="suivi" aria-pressed="'+(FX.dep==='suivi')+'">Ce mois-ci</button></div>'+(FX.dep==='suivi'?bSuivi(c):bDepenses(c)))}
 function fxEpargne(c){return fxPage('Épargne','Mettre de côté, puis investir',fxInvest(c)+'<div class="sec-h"><h2>Mes objectifs</h2></div>'+bObjectifs(c))}
 var INVS={
