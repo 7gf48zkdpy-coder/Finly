@@ -18,6 +18,8 @@ jobs:
       - uses: actions/setup-node@v4
         with: { node-version: 22 }
       - run: node outils/marche.mjs
+        env:
+          SEC_CONTACT: ${{ secrets.SEC_CONTACT }}
       - name: Enregistrer
         run: |
           git add marche.json

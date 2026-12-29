@@ -1,7 +1,9 @@
 // Passe au crible les comptes annuels publiés à la SEC (gratuit, officiel) et écrit marche.json.
 // Lancé par .github/workflows/marche.yml. Aucune dépendance. Critères inspirés de la méthode Buffett, calculés ici, sans IA.
 import fs from "node:fs";
-const UA = { "user-agent": "Finly 7gf48zkdpy-coder@users.noreply.github.com", "accept-encoding": "gzip, deflate" };
+// La SEC exige un vrai contact pour les lectures automatiques : e-mail rangé dans le secret GitHub SEC_CONTACT, jamais dans le code.
+if (!/^\S+@\S+\.\S+$/.test(process.env.SEC_CONTACT || "")) throw new Error("secret SEC_CONTACT manquant (e-mail de contact)");
+const UA = { "user-agent": "Finly " + process.env.SEC_CONTACT, "accept-encoding": "gzip, deflate" };
 const now = new Date(), LAST = now.getUTCFullYear() - (now.getUTCMonth() >= 4 ? 1 : 2), YEARS = [4, 3, 2, 1, 0].map(k => LAST - k);
 const wait = ms => new Promise(r => setTimeout(r, ms));
 async function get(url) {
