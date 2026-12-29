@@ -84,6 +84,12 @@ svg.ci{width:21px;height:21px;fill:none;stroke:currentColor;stroke-width:1.8;str
 .lk{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:none;padding:15px 0;border-top:1px solid var(--line);color:var(--ink)}
 .lk:first-child{border-top:0}.lk span{flex:1;font-size:16px}.lk span small{display:block;color:var(--sec);font-size:13px;margin-top:1px}.lk b{font-size:17px;font-weight:600}
 .lk::after{content:"";width:8px;height:8px;border-right:2px solid var(--mute);border-top:2px solid var(--mute);transform:rotate(45deg);flex:none}
+.nolk::after{display:none}
+.gb{padding:11px 0;border-top:1px solid var(--line)}.gb:first-child{border-top:0}.gb .row{display:flex;justify-content:space-between;gap:12px;font-size:14.5px}.gb .row b{font-weight:600;white-space:nowrap}
+.gb .ax{position:relative;height:8px;margin-top:8px;background:linear-gradient(#3a3a41,#3a3a41) 50% 0/1px 100% no-repeat}.gb .ax i{position:absolute;top:0;bottom:0}.gb .ax .u{left:50%;background:var(--green);border-radius:0 4px 4px 0}.gb .ax .d{right:50%;background:var(--red);border-radius:4px 0 0 4px}
+.pv{display:block;width:100%;touch-action:pan-y;margin-top:12px}.pv path{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.rg{width:100%;accent-color:#f5f5f7;margin:6px 0 2px;height:28px}
+.tcard{display:block;width:100%;text-align:left;color:inherit;padding-block:6px}.tcard .sb{margin:2px 0 14px;height:8px}.tcard .lk small span{flex:none}
 .pg{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:4px 0 2px}
 .pg h2{font-size:30px}.tot{font-size:40px;font-weight:600;letter-spacing:-.04em;line-height:1.1;margin-top:16px}
 details.card summary{list-style:none;cursor:pointer;font-weight:600;font-size:17px;display:flex;justify-content:space-between;align-items:center}
@@ -341,12 +347,41 @@ function vAccueil(){
   ${k.recu>0?`<div class="card"><h3>Reçu sur ton compte</h3>${cols(k)}</div>`:""}
   <div class="card" style="padding-block:6px">
     <button class="lk" data-tab="impots"><span>À payer<small>URSSAF, impôts, TVA</small></span><b>${eur(k.reste)}</b></button>
-    ${t2row()}
-  </div>`;
+  </div>
+  ${t2row()}`;
 }
-function t2row(){ const d=T2.d, v=d?d.lines.reduce((s,l)=>s+l.value,0)+(d.cash||0):null;
-  return `<button class="lk" id="t2row" data-tab="invest"><span>Trésorerie investie<small>${t2on()?"Trading 212":"Connecter Trading 212"}</small></span><b>${v!=null?eur(v):""}</b></button>`; }
-function vInvest(){ return `${back("accueil","Trésorerie")}${perChips()}${t2card()}`; }
+/* ---- Trading entreprise ---- */
+const t2sum=d=>{ const val=d.lines.reduce((s,l)=>s+l.value,0), known=d.lines.filter(l=>l.cost>0), cost=known.reduce((s,l)=>s+l.cost,0), gain=known.reduce((s,l)=>s+l.value-l.cost,0);
+  return {tot:val+(d.cash||0),cost,gain}; };
+const gainTxt=x=>`<span class="${x.gain<0?"neg":"pos"}">${x.gain<0?"▼":"▲"} ${sgn(x.gain)} (${(x.gain/x.cost*100).toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})} %)</span>`;
+/* répartition : les 4 plus grosses lignes, le reste regroupé, puis l'argent pas encore investi */
+function t2parts(d){ const C=["#f5f5f7","#6f93c4","#9a9aa3","#5c5c66"], L=[...d.lines].sort((a,b)=>b.value-a.value), o=L.slice(4);
+  return L.slice(0,4).map((l,i)=>({n:l.name,v:l.value,c:C[i]})).concat(o.length?[{n:o.length>1?o.length+" autres lignes":o[0].name,v:o.reduce((s,l)=>s+l.value,0),c:"#3f3f47"}]:[],d.cash>0?[{n:"Pas encore investi",v:d.cash,c:"var(--g-gar)"}]:[]); }
+/* mêmes vues que le portefeuille de Finly : répartition, gains, prévision */
+const PV={v:"part",m:100,y:10,at:null};
+function t2viz(d){ const x=t2sum(d), G=d.lines.filter(l=>l.cost>0).map(l=>({n:l.name,g:l.value-l.cost,p:(l.value/l.cost-1)*100})).sort((a,b)=>b.g-a.g), v=PV.v==="gain"&&!G.length?"part":PV.v;
+  const seg=`<div class="seg" style="margin-top:0" role="group" aria-label="Graphique">${[["part","Répartition"],["gain","Gains"],["prev","Prévision"]].map(([k,n])=>k==="gain"&&!G.length?"":`<button class="${v===k?"on":""}" aria-pressed="${v===k}" data-pv="${k}">${n}</button>`).join("")}</div>`;
+  if(v==="gain"){ const top=G.length>10?G.slice(0,5).concat(G.slice(-5)):G, m=Math.max(.01,...top.map(g=>Math.abs(g.g)));
+    return `<div class="card">${seg}<div style="margin-top:10px">${top.map(g=>`<div class="gb"><div class="row"><span>${esc(g.n)}</span><b>${sgn(g.g)} (${g.p.toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})} %)</b></div><div class="ax" aria-hidden="true"><i class="${g.g<0?"d":"u"}" style="width:${(Math.abs(g.g)/m*50).toFixed(1)}%"></i></div></div>`).join("")}</div>${top.length<G.length?`<p class="hint">Les 5 meilleures et les 5 moins bonnes.</p>`:""}</div>`; }
+  if(v==="prev") return `<div class="card">${seg}<div id="pvbox" style="margin-top:16px">${t2prev(x.tot)}</div>
+    <label for="pv-m">Si je verse chaque mois : <b id="pv-mv" style="color:var(--ink)">${eur(PV.m)}</b></label><input class="rg" type="range" id="pv-m" min="0" max="1500" step="10" value="${PV.m}">
+    <div class="seg" role="group" aria-label="Durée">${[5,10,20,30].map(y=>`<button class="${PV.y===y?"on":""}" aria-pressed="${PV.y===y}" data-py="${y}">${y} ans</button>`).join("")}</div>
+    <p class="hint">Simulation, pas une promesse : la bourse peut baisser et tu peux perdre de l’argent. Hypothèses de 5 % et 8 % par an, avant frais, impôts et inflation.</p></div>`;
+  return x.tot>0?`<div class="card">${seg}<div style="margin-top:18px">${split(t2parts(d))}</div></div>`:""; }
+function t2prev(tot){ const Y=PV.y, at=PV.at==null?Y:Math.min(PV.at,Y), W=320, H=160, fv=(y,rt)=>{ const n=y*12, i=(1+rt)**(1/12)-1; return tot*(1+rt)**y+PV.m*(i?((1+i)**n-1)/i:n); };
+  const mx=fv(Y,.08)*1.04||1, X=y=>(5+y/Y*(W-10)).toFixed(1), Z=v=>(H-4-v/mx*(H-12)).toFixed(1), P=rt=>Array.from({length:41},(_,i)=>X(i/40*Y)+" "+Z(fv(i/40*Y,rt))), a=P(0), b=P(.05), c=P(.08), an=new Date().getFullYear();
+  const row=(k,n,v)=>`<div><i style="background:${k}"></i><span>${n}</span><b>${eur(v)}</b></div>`;
+  return `<p class="sub" style="margin:0">${at?`Dans ${at} an${at>1?"s":""}, scénario moyen`:"Aujourd’hui"}</p><div class="tot" style="margin-top:2px;font-size:34px">${eur(fv(at,.05))}</div>
+    <svg class="pv" id="pv" viewBox="0 0 ${W} ${H}" role="img" aria-label="Prévision sur ${Y} ans"><path d="M${c.join("L")}L${[...a].reverse().join("L")}Z" style="fill:rgba(255,255,255,.07)"/><path d="M${c.join("L")}" stroke="#6f93c4" stroke-width="2"/><path d="M${a.join("L")}" stroke="#8d8d95" stroke-width="2"/><path d="M${b.join("L")}" stroke="#f5f5f7" stroke-width="2.4"/><line x1="${X(at)}" x2="${X(at)}" y1="4" y2="${H-4}" stroke="#55555d"/><circle cx="${X(at)}" cy="${Z(fv(at,.05))}" r="5" fill="#f5f5f7" stroke="#111113" stroke-width="2"/></svg>
+    <div class="xs" style="justify-content:space-between"><span style="text-align:left">${an}</span><span>${an+Math.floor(Y/2)}</span><span style="text-align:right">${an+Y}</span></div>
+    <div class="leg">${row("#6f93c4","Favorable · 8 % par an",fv(at,.08))}${row("#f5f5f7","Moyen · 5 % par an",fv(at,.05))}${row("#8d8d95","Départ + versements",fv(at,0))}</div>`; }
+const pvDraw=()=>{ const b=$("#pvbox"); if(b&&T2.d) b.innerHTML=t2prev(t2sum(T2.d).tot); };
+document.addEventListener("click",e=>{ const b=e.target.closest("[data-pv],[data-py]"); if(!b) return; if(b.dataset.pv) PV.v=b.dataset.pv; else { PV.y=+b.dataset.py; PV.at=null; } t2paint(); });
+document.addEventListener("input",e=>{ if(e.target.id!=="pv-m") return; PV.m=+e.target.value; $("#pv-mv").textContent=eur(PV.m); pvDraw(); });
+["pointerdown","pointermove"].forEach(n=>document.addEventListener(n,e=>{ const g=e.target.closest&&e.target.closest("#pv"); if(!g) return; const b=g.getBoundingClientRect(), y=Math.max(0,Math.min(PV.y,Math.round((e.clientX-b.left)/b.width*PV.y))); if(y!==PV.at){ PV.at=y; pvDraw(); } }));
+function t2row(){ const d=T2.d, x=d&&t2sum(d), P=d?t2parts(d).filter(p=>p.v>0):[];
+  return `<button class="card tcard" id="t2row" data-tab="invest"><span class="lk"><span>Trading entreprise<small>${x?(x.cost>0?gainTxt(x):"Trading 212"):t2on()?(T2.err?"À vérifier":"Lecture de tes positions…"):"Connecter Trading 212"}</small></span><b>${x?eur(x.tot):""}</b></span>${P.length?`<span class="sb" aria-hidden="true">${P.map(p=>`<i style="flex:${p.v.toFixed(2)};background:${p.c}"></i>`).join("")}</span>`:""}</button>`; }
+function vInvest(){ return `${back("accueil","Trading entreprise")}${t2card()}`; }
 
 /* ---- Activité : gains et dépenses au même endroit ---- */
 function vActivite(){
@@ -366,9 +401,10 @@ function addSheet(){
   s.innerHTML=`<div role="dialog" aria-label="Ajouter"><h3 style="font-size:24px">Ajouter</h3><div class="pick">
     <button data-a="recettes">${svg('<path d="M18 6.5a7 7 0 1 0 0 11M4 10.5h9M4 13.5h9"/>')}<span><b>Mes gains</b><small>Uber, Bolt, Heetch, privé…</small></span></button>
     <button data-a="depenses">${svg('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/>')}<span><b>Une dépense</b><small>Photo du ticket, lue par l’IA</small></span></button>
-    <button data-a="paye">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span><b>Un paiement fait</b><small>URSSAF, impôts, TVA, CFE</small></span></button></div></div>`;
+    <button data-a="paye">${svg('<path d="M5 12.5l4.5 4.5L19 7.5"/>')}<span><b>Un paiement fait</b><small>URSSAF, impôts, TVA, CFE</small></span></button>
+    <button data-a="verse">${svg('<path d="M4 17l5-5 4 4 7-8M15 8h5v5"/>')}<span><b>Un versement trading</b><small>Argent placé sur Trading 212</small></span></button></div></div>`;
   document.body.appendChild(s);
-  s.addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(!b&&e.target!==s) return; s.remove(); if(!b) return; b.dataset.a==="paye"?paySheet():go(b.dataset.a); });
+  s.addEventListener("click",e=>{ const b=e.target.closest("[data-a]"); if(!b&&e.target!==s) return; s.remove(); if(!b) return; b.dataset.a==="paye"?paySheet():b.dataset.a==="verse"?invSheet():go(b.dataset.a); });
 }
 function lineDu(n,s,v,paid){ const reste=Math.max(0,v-paid), ok=paid>0&&reste<=0.5;
   return `<div class="line"><div class="t"><b>${n}</b><span>${s}</span>${paid>0&&v>0?`<div class="pmeter"><i style="width:${Math.min(100,paid/v*100).toFixed(1)}%"></i></div>`:""}</div><div class="v">${eur(v)}${paid>0?`<small class="${ok?"pos":""}">${ok?"payé ✓":"reste "+eur(reste)}</small>`:""}</div></div>`; }
@@ -511,21 +547,20 @@ const T2_ERR={t212_key:"Trading 212 refuse ces codes. Vérifie les deux, ou cré
 const t2msg=c=>T2_ERR[c]||"Trading 212 ne répond pas pour le moment. Réessaie plus tard.";
 const sgn=v=>(v>0?"+":"")+eur2(v);
 function t2card(){
-  if(!t2on()) return `<div class="card" id="t2card"><h3>Trésorerie investie</h3><p class="sub">Suis ici l’argent de ton activité placé sur Trading 212. Lecture seule : Finly ne peut ni acheter, ni vendre, ni retirer.</p><button class="btn" data-t2="open">Connecter Trading 212</button>${invBox()}</div>`;
-  const d=T2.d, err=T2.err?`<div class="alert">${esc(T2.err)}</div>`:"";
-  const foot=`<div class="grid2"><button class="btn ghost" data-t2="off">Déconnecter</button><button class="btn ghost" data-t2="sync">Actualiser</button></div>`;
-  if(!d) return `<div class="card" id="t2card"><h3>Trésorerie investie</h3>${err||`<p class="sub">Lecture de tes positions…</p>`}${invBox()}${foot}</div>`;
-  const val=d.lines.reduce((s,l)=>s+l.value,0), known=d.lines.filter(l=>l.cost>0), cost=known.reduce((s,l)=>s+l.cost,0), gain=known.reduce((s,l)=>s+l.value-l.cost,0);
-  return `<div class="card" id="t2card"><h3>Trésorerie investie</h3><p class="sub">Trading 212 · ${new Date(T2.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</p>
-    <div class="num" style="font-size:34px;font-weight:700;margin-top:8px">${eur2(val+(d.cash||0))}</div>
-    ${cost>0?`<p class="sub"><b class="${gain<0?"neg":"pos"}">${sgn(gain)} (${(gain/cost*100).toLocaleString("fr-FR",{maximumFractionDigits:1})} %)</b> sur tes positions</p>`:""}${err}
-    <div class="lines">${[...d.lines].sort((a,b)=>b.value-a.value).map(l=>`<div class="line"><div class="t"><b>${esc(l.name)}</b><span>${esc(l.ticker.split("_")[0])}</span></div><div class="v">${eur2(l.value)}${l.cost>0?`<small class="${l.value<l.cost?"neg":"pos"}">${sgn(l.value-l.cost)}</small>`:""}</div></div>`).join("")}
-      ${d.cash!=null?`<div class="line"><div class="t"><b>Non investi</b><span>disponible sur Trading 212</span></div><div class="v">${eur2(d.cash)}</div></div>`:""}</div>
-    ${invBox()}${foot}</div>`;
+  const d=T2.d, on=t2on(), dispo=compute("mois").dispo;
+  const libre=`<div class="card"><div class="lk nolk" style="padding:0"><span>Disponible ce mois<small>une fois l’URSSAF et les impôts mis de côté</small></span><b>${eur(Math.max(0,dispo))}</b></div></div>`;
+  if(!on) return `<div id="t2card"><div class="card"><h3>Suis l’argent de ton entreprise en bourse</h3><p class="sub" style="margin-top:8px">Total, gains et répartition, mis à jour tout seuls. Lecture seule : Finly ne peut ni acheter, ni vendre, ni retirer.</p><button class="btn" data-t2="open">Connecter Trading 212</button><p class="hint">Trading 212 n’ouvre pas de compte au nom d’une entreprise. En micro-entreprise, tu utilises un compte à ton nom.</p></div>${libre}${invBox()}</div>`;
+  const err=T2.err?`<div class="alert">${esc(T2.err)}</div>`:"", foot=`<div class="grid2"><button class="btn ghost" data-t2="off">Déconnecter</button><button class="btn ghost" data-t2="sync">Actualiser</button></div>`;
+  if(!d) return `<div id="t2card">${err||`<p class="sub">Lecture de tes positions…</p>`}${libre}${invBox()}${foot}</div>`;
+  const x=t2sum(d);
+  return `<div id="t2card"><div class="tot" style="font-size:46px">${eur2(x.tot)}</div><p class="sub">${x.cost>0?gainTxt(x)+" · ":""}mis à jour à ${new Date(T2.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</p>${err}
+    ${t2viz(d)}
+    ${d.lines.length?`<div class="card"><h3>Mes positions</h3><div class="lines">${[...d.lines].sort((a,b)=>b.value-a.value).map(l=>`<div class="line"><div class="t"><b>${esc(l.name)}</b><span>${esc(l.ticker.split("_")[0])}</span></div><div class="v">${eur2(l.value)}${l.cost>0?`<small class="${l.value<l.cost?"neg":"pos"}">${sgn(l.value-l.cost)} (${((l.value/l.cost-1)*100).toLocaleString("fr-FR",{maximumFractionDigits:1,signDisplay:"exceptZero"})} %)</small>`:""}</div></div>`).join("")}</div></div>`:`<div class="card empty">Aucune position ouverte.</div>`}
+    ${libre}${invBox()}${foot}</div>`;
 }
 /* versements et retraits notés à la main : retirés de « ce que tu peux utiliser » */
-function invBox(){ const L=S.inv.filter(x=>inR(x.d,range(per))).sort((a,b)=>b.d.localeCompare(a.d));
-  return `${L.length?`<div class="lines">${L.map(x=>`<div class="line"><div class="t"><b>${x.amt>0?"Versement":"Retrait"}</b><span>${fdate(x.d)}</span></div><div class="v">${eur2(Math.abs(x.amt))}</div><button class="x" data-delinv="${x.id}" aria-label="Supprimer">×</button></div>`).join("")}</div>`:""}<button class="btn ghost" data-t2="inv">Noter un versement</button><p class="hint">Ce que tu notes ici est retiré de l’argent que tu peux utiliser.</p>`; }
+function invBox(){ const L=[...S.inv].sort((a,b)=>b.d.localeCompare(a.d)), net=L.reduce((s,x)=>s+x.amt,0);
+  return `<div class="card"><h3>Mes versements</h3><p class="sub">${L.length?`<b style="color:var(--ink)">${eur2(net)}</b> versés au total, retraits déduits`:"Note ce que tu verses : c’est retiré de l’argent que tu peux utiliser."}</p>${L.length?`<div class="lines">${L.map(x=>`<div class="line"><div class="t"><b>${x.amt>0?"Versement":"Retrait"}</b><span>${fdate(x.d)}</span></div><div class="v">${x.amt>0?"":"−"}${eur2(Math.abs(x.amt))}</div><button class="x" data-delinv="${x.id}" aria-label="Supprimer">×</button></div>`).join("")}</div>`:""}<button class="btn ghost" data-t2="inv">Noter un versement</button></div>`; }
 function invSheet(){
   const s=document.createElement("div"); s.className="sheet"; let sens=1;
   s.innerHTML=`<div role="dialog" aria-label="Noter un versement"><h3 style="font-size:22px">Trading 212</h3><p class="sub">Finly ne déplace pas d’argent : il note ce que tu as déjà fait.</p>
@@ -538,12 +573,12 @@ function invSheet(){
   q("#i-s").addEventListener("click",e=>{ const b=e.target.closest("button"); if(!b) return; sens=+b.dataset.v; s.querySelectorAll("#i-s button").forEach(x=>x.classList.toggle("on",x===b)); });
   q("#i-ok").addEventListener("click",()=>{ const a=num(q("#i-amt").value); if(!(a>0)) return toast("Indique le montant"); S.inv.push({id:uid(),d:q("#i-date").value||today(),amt:a*sens}); save(); close(); toast("Noté ✓"); render(); });
 }
-function t2paint(){ const x=$("#t2card"), y=$("#t2row"); if(x) x.outerHTML=t2card(); if(y){ y.outerHTML=t2row(); $("#t2row").addEventListener("click",()=>go("invest")); } }
+function t2paint(){ if(document.activeElement&&document.activeElement.id==="pv-m"&&T2.auto) return; const x=$("#t2card"), y=$("#t2row"); if(x) x.outerHTML=t2card(); if(y){ y.outerHTML=t2row(); $("#t2row").addEventListener("click",()=>go("invest")); } }
 function t2sync(force){
   if(!t2on()||T2.busy||(!force&&Date.now()-T2.at<55000)) return;
   T2.busy=true; T2.at=Date.now();
   t2api().read().then(j=>{ if(!t2on()) return; if(j.currency!=="EUR") throw {code:"t212_devise"}; T2.d=j; T2.err=""; T2.at=Date.now(); })
-    .catch(e=>{ T2.err=t2msg(e&&e.code); }).then(()=>{ T2.busy=false; t2paint(); });
+    .catch(e=>{ T2.err=t2msg(e&&e.code); }).then(()=>{ T2.busy=false; T2.auto=!force; t2paint(); T2.auto=false; });
 }
 function t2sheet(){
   if(!t2api()) return toast("Connexion indisponible ici");
@@ -559,7 +594,7 @@ function t2sheet(){
   document.body.appendChild(s);
   const q=x=>s.querySelector(x), close=()=>s.remove(), bad=m=>{ q("#t2-err").textContent=m; q("#t2-err").classList.remove("hide"); q("#t2-ok").disabled=false; q("#t2-ok").textContent="Connecter"; };
   const connect=(k,slot)=>{ q("#t2-err").classList.add("hide"); q("#t2-ok").disabled=true; q("#t2-ok").textContent="Connexion…";
-    t2api().read(k).then(j=>{ if(j.currency!=="EUR") throw {code:"t212_devise"}; if(!s.isConnected) return; t2api().save(slot); T2.d=j; T2.err=""; T2.at=Date.now(); close(); t2paint(); toast("Trading 212 connecté ✓"); }).catch(e=>bad(t2msg(e&&e.code))); };
+    t2api().read(k).then(j=>{ if(j.currency!=="EUR") throw {code:"t212_devise"}; if(!s.isConnected) return; t2api().save(slot); T2.d=j; T2.err=""; T2.at=Date.now(); close(); if(tab==="invest") t2paint(); else go("invest"); toast("Trading 212 connecté ✓"); }).catch(e=>bad(t2msg(e&&e.code))); };
   s.addEventListener("click",e=>{ if(e.target===s) close(); }); q("#t2-cancel").addEventListener("click",close);
   if(perso) q("#t2-same").addEventListener("click",()=>connect(FinlyCloud.t212.keys(),{same:true}));
   q("#t2-form").addEventListener("submit",e=>{ e.preventDefault(); const k={id:q("#t2-id").value.trim(),secret:q("#t2-sec").value.trim()};
@@ -571,7 +606,7 @@ root.addEventListener("click",e=>{ const di=e.target.closest("[data-delinv]"); i
   if(b.dataset.t2==="open") return t2sheet();
   if(b.dataset.t2==="sync"){ b.textContent="Lecture…"; return t2sync(true); }
   if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="Confirmer ?"; return; }
-  t2api().off(); T2.d=null; T2.err=""; T2.at=0; t2paint(); toast("Trading 212 déconnecté"); });
+  t2api().off(); T2.d=null; T2.err=""; T2.at=0; t2paint(); toast("Trading 212 déconnecté. Pense à supprimer la clé dans Trading 212."); });
 setInterval(()=>{ if(document.visibilityState==="visible"&&($("#t2card")||$("#t2row"))) t2sync(); },3000);
 
 /* pas de zoom : iPhone ignore le réglage de la page, il faut bloquer le geste */
