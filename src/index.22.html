@@ -57,11 +57,13 @@ h1,h2,h3,.brand,.brand span,.screen h1,.title-xl,.sec-h h2,.card h3,.big,.num.bi
 .btn{background:var(--acc)!important;color:#fff!important;border-radius:12px!important;height:50px;font-size:17px;font-weight:600;box-shadow:none!important}
 .btn.ghost{background:var(--fill)!important;color:var(--acc)!important;border:0!important}
 .btn.small{height:36px;font-size:15px}
+.grid2>.btn.small{height:auto!important;min-height:44px;padding:10px 12px;line-height:1.2;text-align:center}
+.btn .i16{margin-right:0;flex:none}
 /* lignes de liste style Réglages */
 .item,.lrow,.nrow{min-height:44px}
 .item+.item{border-top:0!important;background-image:linear-gradient(var(--sep),var(--sep));background-size:calc(100% - 16px) .5px;background-position:16px 0;background-repeat:no-repeat}
 .item .t,.lrow .t{font-weight:400!important;font-size:17px!important}
-.sec-h{margin:8px 16px -14px!important}
+.sec-h{margin:8px 16px -8px!important}
 .sec-h h2{font-size:13px!important;font-weight:400!important;text-transform:uppercase;letter-spacing:.02em!important;color:var(--sec)!important}
 /* en-tête et barre d'onglets : verre iOS, sans lueur */
 .top{background:var(--glass)!important;-webkit-backdrop-filter:saturate(180%) blur(20px)!important;backdrop-filter:saturate(180%) blur(20px)!important;box-shadow:0 .5px 0 var(--sep)!important}
@@ -70,6 +72,10 @@ h1,h2,h3,.brand,.brand span,.screen h1,.title-xl,.sec-h h2,.card h3,.big,.num.bi
 .tab[aria-current="page"] svg{filter:none!important;transform:none!important}
 .tab[aria-current="page"]{color:var(--acc)!important}
 .tab{font-size:10px!important;font-weight:500!important}
+/* appli installée sur iPhone : sur une page courte, iOS calcule un écran trop petit (sans la barre d'état)
+   et le menu du bas remonte. La page fait donc toujours au moins la hauteur réelle de l'écran. */
+@media (display-mode:standalone){html{height:auto!important;min-height:max(100vh,calc(100% + env(safe-area-inset-top,0px)))!important}}
+html.standalone{height:auto!important;min-height:max(100vh,calc(100% + env(safe-area-inset-top,0px)))!important}
 /* contrôles */
 .seg{background:var(--fill)!important;border-radius:9px!important;padding:2px!important}
 .seg button{height:32px;border-radius:7px!important;font-size:13px!important}
