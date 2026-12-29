@@ -6,8 +6,8 @@
     var a = document.createElement("a");
     a.id = "vtcbtn"; a.href = "vtc.html"; a.textContent = "VTC"; a.setAttribute("aria-label", "Ma gestion VTC");
     a.style.cssText = "margin-left:auto;margin-right:8px;height:36px;padding:0 15px;border-radius:999px;display:inline-flex;align-items:center;flex:none;" +
-      "font:700 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:.05em;text-decoration:none;color:#26100f;" +
-      "background:linear-gradient(135deg,#ffb347,#ff7a59 55%,#f0588f);box-shadow:0 6px 16px -8px rgba(255,122,89,.8)";
+      "font:700 13px/1 -apple-system,system-ui,sans-serif;letter-spacing:.05em;text-decoration:none;color:#fff;" +
+      "background:linear-gradient(180deg,#2b84ff,#1567f0);box-shadow:0 6px 16px -8px rgba(31,122,255,.8)";
     var av = top.querySelector(".avatar");
     if (av) top.insertBefore(a, av); else top.appendChild(a);
   }
