@@ -153,6 +153,7 @@
       });
     },
     logout: function () {
+      t212.off();
       return client().then(function (sb) { return sb.auth.signOut(); }).then(function () {
         try { localStorage.setItem("finly-adopt", "1"); } catch (e) {}
       });
@@ -259,7 +260,7 @@
 
   /* ---------- IA (lecture de photos, coach) : passe par /api/ia, voir worker/index.js ---------- */
   // L'IA tourne sur Cloudflare : l'appli ouverte depuis une autre adresse (Netlify) l'appelle à distance.
-  var IA_URL = (/\.workers\.dev$/.test(location.hostname) ? "" : "https://finly.7gf48zkdpy.workers.dev") + "/api/ia";
+  var API = /\.workers\.dev$/.test(location.hostname) ? "" : "https://finly.7gf48zkdpy.workers.dev", IA_URL = API + "/api/ia";
   function iaErr(code) { return Object.assign(new Error(code), { code: code }); }
   function toDataUrl(blob) {
     return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ko(iaErr("image_rejected")); }; r.readAsDataURL(blob); });
@@ -292,7 +293,27 @@
     });
   };
 
+  /* ---------- Trading 212 : positions et cours actuels (lecture seule) ----------
+     Les codes restent sur cet appareil : jamais dans la sauvegarde en ligne. */
+  var T212K = "finly-t212";
+  var t212 = {
+    on: function () { try { return !!localStorage.getItem(T212K); } catch (e) { return false; } },
+    off: function () { try { localStorage.removeItem(T212K); } catch (e) {} },
+    save: function (k) { localStorage.setItem(T212K, JSON.stringify({ id: k.id, secret: k.secret })); },
+    read: function (k) {
+      if (!k) { try { k = JSON.parse(localStorage.getItem(T212K)); } catch (e) {} }
+      if (!k) return Promise.reject(iaErr("t212_key"));
+      return session().then(function (s) { return s.sb.auth.getSession(); }).then(function (r) {
+        var t = r.data && r.data.session && r.data.session.access_token;
+        return fetch(API + "/api/t212", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ id: k.id, secret: k.secret }) });
+      }).then(function (r) {
+        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !Array.isArray(j.lines)) throw iaErr(j.error || "t212_reseau"); return j; });
+      });
+    }
+  };
+
   window.FinlyCloud = {
+    t212: t212,
     account: account,
     use: function (name) {
       if (name === "user") return session().then(function (s) { return makeUser(s.sb, s.user); });

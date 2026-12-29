@@ -159,53 +159,41 @@ function connectSheet(){
    '<div class="card"><h3>En attendant</h3><div class="note">Exporte le relevé de ton portefeuille en CSV depuis ton courtier, puis utilise « Importer un relevé ». Ou ajoute tes lignes une par une depuis le catalogue.</div></div>'+
    '<button class="btn" data-close="1">Compris</button>');
 }
-/* ---------- Trading 212 connection: tutorial + key entry (test version: the key is checked for shape only, never stored) ---------- */
+/* ---------- Trading 212 en direct : positions et cours actuels, en lecture seule ---------- */
 var T212_STEPS=[
- ['Ouvre Trading 212','Dans l’application Trading 212, touche le menu (les trois traits en bas à droite), puis <strong>Réglages</strong>.','1/5'],
- ['Va dans « API »','Fais défiler jusqu’à <strong>API</strong>, puis touche <strong>Générer une clé API</strong>. Donne-lui un nom, par exemple « Finly ».','2/5'],
- ['Coche seulement la lecture','Active <strong>Account data</strong>, <strong>Portfolio</strong> et <strong>History</strong>. Ne coche jamais les permissions qui passent des ordres : Finly n’en a pas besoin.','3/5'],
- ['Copie tes deux codes','Trading 212 affiche l\'<strong>ID de la clé</strong> et la <strong>clé secrète</strong>. Le secret n’est visible qu’une seule fois : utilise le bouton copier à côté de chaque code.','4/5'],
- ['Colle-les dans Finly','À l’étape suivante, colle les deux codes. Tu pourras révoquer l’accès à tout moment, ici ou dans Trading 212.','5/5']
-];
-function t212Sheet(step){
-  step=+step||0;
-  if(step<T212_STEPS.length){var st=T212_STEPS[step];
-    sheet('<div class="row"><span class="eyebrow">Connecter Trading 212 · étape '+st[2]+'</span><button class="btn ghost small" data-close="1">Fermer</button></div>'+
-     '<div class="bar"><i style="width:'+((step+1)/(T212_STEPS.length+1)*100)+'%"></i></div>'+
-     '<div class="card" style="align-items:center;padding:28px 16px"><div style="width:72px;height:72px;border-radius:36px;background:var(--tile);color:var(--tileon);display:flex;align-items:center;justify-content:center;font-size:30px;font-weight:700">'+(step+1)+'</div></div>'+
-     '<h2 style="font-size:24px">'+st[0]+'</h2><p style="margin:0;font-size:16px;line-height:1.55">'+st[1]+'</p>'+
-     (step===0?'<div class="card"><div class="note">Pourquoi c’est sûr : la clé ne permet que de <strong>lire</strong> ton compte. Finly ne peut ni acheter, ni vendre, ni retirer d’argent.</div></div>':'')+
-     '<div class="grid2">'+(step>0?'<button class="btn ghost" data-t212="'+(step-1)+'">Retour</button>':'<span></span>')+'<button class="btn" data-t212="'+(step+1)+'">'+(step===T212_STEPS.length-1?'Coller mes codes':'Suivant')+'</button></div>');
-    return;
-  }
-  sheet('<div class="row"><span class="eyebrow">Connecter Trading 212 · dernière étape</span><button class="btn ghost small" data-close="1">Fermer</button></div><div class="bar"><i style="width:100%"></i></div>'+
-   '<form class="card" id="t212Form"><h3>Colle tes codes</h3>'+
-   '<div class="field"><label for="tkId">ID de la clé d’API</label><input type="text" id="tkId" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle l’ID ici"></div>'+
-   '<div class="field"><label for="tkSecret">Clé secrète</label><input type="password" id="tkSecret" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Colle le secret ici"></div>'+
-   '<label style="display:flex;gap:10px;align-items:flex-start;font-size:14px;line-height:1.4"><input type="checkbox" id="tkRead" style="width:22px;height:22px;flex:none;accent-color:var(--acc)"> J’ai coché uniquement des permissions de lecture.</label>'+
-   '<button class="btn" type="submit">Connecter</button></form>'+
-   '<div class="note">Version de test : tes codes sont vérifiés sur cet écran puis effacés, jamais enregistrés ni envoyés. Dans l’app finale, ils partiront chiffrés vers le serveur Finly.</div>');
-  $('#t212Form').addEventListener('submit',function(e){e.preventDefault();
-    var id=$('#tkId').value.trim(),sc=$('#tkSecret').value.trim();
-    if(id.length<20||sc.length<20){toast('Vérifie les deux codes : ils semblent incomplets');return}
-    if(/\s/.test(id+sc)){toast('Un espace s’est glissé dans un code');return}
-    if(!$('#tkRead').checked){toast('Confirme que la clé est en lecture seule');return}
-    $('#tkId').value='';$('#tkSecret').value='';
-    S.t212=1;save();
-    sheet('<div class="row"><span class="eyebrow">Trading 212</span><button class="btn ghost small" data-close="1">Fermer</button></div>'+
-     '<div class="card" style="align-items:center;text-align:center"><div style="width:72px;height:72px;border-radius:36px;background:var(--tile);color:var(--tileon);display:flex;align-items:center;justify-content:center;font-size:34px;font-weight:700">✓</div><h2>Codes au bon format</h2><div class="note">Dans l’app finale, la synchronisation démarrerait ici : positions, prix de revient, cours actuels et dividendes, mis à jour chaque jour.</div></div>'+
-     '<div class="card"><h3>Voir le résultat</h3><div class="note">Cette version de test ne peut pas appeler Trading 212. Affiche un portefeuille d’exemple pour voir à quoi ressemblera la synchronisation.</div><button class="btn" id="demoSync">Afficher un exemple</button></div>');
-    $('#demoSync').addEventListener('click',demoSync);
-  });
-}
-function findT(t,pc){for(var i=0;i<REAL.length;i++){var r=REAL[i];if(r.t===t&&(!pc||r.pc===pc))return r}return null}
-function demoSync(){
-  if(!realLoaded){toast('Catalogue en cours de chargement, réessaie dans un instant');return}
-  var demo=[['AAPL','US',4,168.2,1.18],['MSFT','US',3,352.4,1.11],['NVDA','US',6,96.5,1.32],['MC','p',2,712,0.92],['TTE','p',15,58.4,1.04]];
-  var n=0;S.real=S.real.filter(function(l){return !l.demo});
-  demo.forEach(function(d){var r=findT(d[0],d[1]);if(!r)return;S.real.push({key:r.key,t:r.t,name:r.name+' (exemple)',q:d[2],pru:d[3],cur:+(d[3]*d[4]).toFixed(2),demo:1});n++});
-  save();closeSheet();S.pview='reel';tab='portefeuille';render();toast(n+' lignes d’exemple synchronisées');
-}
+ ['Ouvre Trading 212','Va dans <strong>Réglages</strong>, puis <strong>API (Beta)</strong>, et touche <strong>Générer une clé API</strong>. Donne-lui le nom « Finly ».'],
+ ['Coche seulement la lecture','Active <strong>Account data</strong> et <strong>Portfolio</strong>. Laisse décoché tout ce qui parle d’ordres (Orders) ou d’écriture (Write). Pour l’accès IP, choisis <strong>sans restriction</strong>.'],
+ ['Copie les deux codes','Trading 212 affiche la <strong>clé API</strong> et la <strong>clé secrète</strong>. La secrète ne s’affiche qu’une fois : copie-la tout de suite.']];
+var T2={busy:0,at:0,err:''};
+function t2api(){return window.FinlyCloud&&window.FinlyCloud.t212}
+function t2on(){var A=t2api();return !!(A&&A.on())}
+function t2msg(c){return ({t212_key:'Trading 212 refuse ces codes. Vérifie les deux, ou crée une nouvelle clé.',t212_scope:'Il manque une permission : recrée la clé avec Account data et Portfolio cochés.',rate_limited:'Trop de demandes à Trading 212 : réessaie dans une minute.',not_connected:'Connecte-toi à ton compte Finly pour utiliser Trading 212.',t212_devise:'Seuls les comptes Trading 212 en euros sont pris en charge pour l’instant.'})[c]||'Trading 212 ne répond pas pour le moment. Réessaie plus tard. (code : '+(c||'réseau')+')'}
+function t212Sheet(step){step=+step||0;var N=T212_STEPS.length,top='<div class="sheet-top"><span class="k">Trading 212 en direct · '+(step+1)+' sur '+(N+1)+'</span><button class="xbtn" data-close="1" aria-label="Fermer">✕</button></div>';
+  if(!t2api()){toast('Connexion indisponible ici');return}
+  if(step<N){var st=T212_STEPS[step];
+    sheet(top+'<h2 class="title-xl">'+st[0]+'</h2><p style="margin:0;font-size:17px;line-height:1.5">'+st[1]+'</p>'+
+     (step===0?'<div class="card"><div class="note">La clé permet seulement de <b>lire</b> ton compte. Finly ne peut ni acheter, ni vendre, ni retirer d’argent. Comptes Invest et ISA uniquement.</div></div>':'')+
+     '<button class="btn" data-t212="'+(step+1)+'">'+(step===N-1?'J’ai mes deux codes':'Suivant')+'</button>'+(step?'<button class="btn ghost" data-t212="'+(step-1)+'">Retour</button>':''));return}
+  sheet(top+'<h2 class="title-xl">Colle tes codes</h2><form id="t212Form" style="display:flex;flex-direction:column;gap:14px">'+
+   '<div class="field"><label for="tkId">Clé API</label><input type="text" id="tkId" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false"></div>'+
+   '<div class="field"><label for="tkSecret">Clé secrète</label><input type="password" class="search" id="tkSecret" autocomplete="off" autocapitalize="off" spellcheck="false"></div>'+
+   '<div id="tkErr" class="btip t-down" role="alert" hidden></div><button class="btn" type="submit" id="tkGo">Connecter</button></form>'+
+   '<div class="note">Tes codes restent sur cet iPhone, jamais dans la sauvegarde en ligne. Ne les envoie à personne. Tu peux supprimer la clé dans Trading 212 à tout moment.</div>');
+  $('#t212Form').addEventListener('submit',function(e){e.preventDefault();var k={id:$('#tkId').value.trim(),secret:$('#tkSecret').value.trim()},er=$('#tkErr'),go=$('#tkGo'),bad=function(m){er.textContent=m;er.hidden=false;go.disabled=false;go.textContent='Connecter'};
+    if(k.id.length<10||k.secret.length<10||/\s/.test(k.id+k.secret)){bad('Vérifie les deux codes : ils semblent incomplets ou contiennent un espace.');return}
+    er.hidden=true;go.disabled=true;go.textContent='Connexion…';
+    t2api().read(k).then(function(j){if(j.currency!=='EUR')throw {code:'t212_devise'};t2api().save(k);T2.err='';t2apply(j);closeSheet();tab='epargne';FX.ep='plan';render();renderTabs();window.scrollTo(0,0);toast('Trading 212 connecté · '+j.lines.length+' ligne'+(j.lines.length>1?'s':''))}).catch(function(x){if($('#tkErr'))bad(t2msg(x&&x.code))})})}
+/* les lignes Trading 212 (en direct ou lues sur une capture) sont remplacées ; celles d'un autre courtier restent */
+function t2apply(j){var M=S.realM||{},t2=/trading ?212/i,names={};j.lines.forEach(function(l){names[normTxt(l.name)]=1});
+  S.real=(S.real||[]).filter(function(l){if(l.demo||l.src==='t212')return false;if(String(l.key).indexOf('scan:')!==0)return true;return !(t2.test(l.b||M.b||'')||names[normTxt(l.name)])}).concat(j.lines.map(function(l){return {key:'t212:'+l.ticker,t:l.ticker.split('_')[0],name:l.name,q:l.q,cur:l.value/l.q,pru:l.cost>0?l.cost/l.q:0,src:'t212',b:'Trading 212'}}));
+  S.realM={b:'Trading 212',cash:j.cash,at:ymdL(today0()),live:Date.now()};T2.at=Date.now();save()}
+function t2paint(){var x=$('#realBox');if(x)x.outerHTML=realCard()}
+function t2sync(force){if(!t2on()||T2.busy||(!force&&Date.now()-T2.at<55000))return;T2.busy=1;T2.at=Date.now();t2paint();
+  t2api().read().then(function(j){T2.busy=0;if(!t2on())return;if(j.currency!=='EUR')throw {code:'t212_devise'};T2.err='';t2apply(j);t2paint()}).catch(function(x){T2.busy=0;T2.err=t2msg(x&&x.code);t2paint()})}
+/* actualisation toutes les minutes, seulement quand le portefeuille est à l'écran */
+setInterval(function(){if(document.visibilityState==='visible'&&$('#realBox')&&ACC.state==='ok')t2sync()},3000);
+document.addEventListener('click',function(e){var t=e.target.closest('[data-t2go],[data-t2off]');if(!t)return;if(t.dataset.t2go){t2sync(true);return}
+  if(!t.dataset.sure){t.dataset.sure=1;t.textContent='Confirmer la déconnexion';return}t2api().off();T2.err='';if(S.realM)delete S.realM.live;save();render();toast('Trading 212 déconnecté. Pense à supprimer la clé dans Trading 212.')});
 function importCSV(text){
   var rows=text.split(/\r?\n/).filter(function(x){return x.trim()});if(rows.length<2){toast('Fichier vide ou illisible');return}
   var sep=(rows[0].split(';').length>rows[0].split(',').length)?';':',';

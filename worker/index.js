@@ -71,11 +71,46 @@ async function ia(request, env) {
   return reply({ error: last }, last === "rate_limited" ? 429 : 502);
 }
 
+/* Trading 212 : lecture des positions, rien d'autre.
+   Les codes arrivent avec la demande, servent à cet appel et ne sont ni enregistrés ni écrits dans les journaux.
+   Les deux adresses sont fixes et en GET : ce serveur ne sait pas passer d'ordre. */
+const T212 = "https://live.trading212.com/api/v0/equity/";
+async function t212(request) {
+  if (request.method !== "POST") return reply({ error: "method" }, 405);
+  if (!(await account(request))) return reply({ error: "not_connected" }, 401);
+  let b;
+  try { const raw = await request.text(); if (raw.length > 2000) throw 0; b = JSON.parse(raw); } catch (e) { return reply({ error: "bad_request" }, 400); }
+  const id = String((b && b.id) || ""), secret = String((b && b.secret) || "");
+  if (!/^[\x21-\x7e]{10,300}$/.test(id) || !/^[\x21-\x7e]{10,300}$/.test(secret) || id.includes(":")) return reply({ error: "bad_request" }, 400);
+  const get = path => fetch(T212 + path, { method: "GET", redirect: "error", headers: { authorization: "Basic " + btoa(id + ":" + secret), accept: "application/json" } });
+  try {
+    const [p, s] = await Promise.all([get("positions"), get("account/summary").catch(() => null)]);
+    if (!p.ok) return reply({ error: { 401: "t212_key", 403: "t212_scope", 429: "rate_limited" }[p.status] || "t212_" + p.status }, p.status === 429 ? 429 : 502);
+    const list = await p.json();
+    if (!Array.isArray(list)) return reply({ error: "t212_format" }, 502);
+    const sum = s && s.ok ? await s.json().catch(() => null) : null, cash = sum && sum.cash;
+    const lines = list.map(x => ({
+      name: String((x.instrument && x.instrument.name) || (x.instrument && x.instrument.ticker) || ""),
+      ticker: String((x.instrument && x.instrument.ticker) || ""),
+      isin: String((x.instrument && x.instrument.isin) || ""),
+      q: +x.quantity || 0,
+      value: +(x.walletImpact && x.walletImpact.currentValue) || 0,
+      cost: +(x.walletImpact && x.walletImpact.totalCost) || 0
+    })).filter(x => x.name && x.q > 0 && x.value > 0);
+    const cur = (sum && sum.currency) || (list[0] && list[0].walletImpact && list[0].walletImpact.currency) || "EUR";
+    return reply({ lines, currency: cur, cash: cash ? (+cash.availableToTrade || 0) + (+cash.inPies || 0) : null });
+  } catch (e) {
+    console.error("t212", String((e && e.name) || "erreur"));
+    return reply({ error: "t212_reseau" }, 502);
+  }
+}
+
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/api/ia") {
+    const path = new URL(request.url).pathname, api = { "/api/ia": ia, "/api/t212": t212 }[path];
+    if (api) {
       const origin = request.headers.get("origin"), ok = ORIGINS.includes(origin);
-      const r = request.method === "OPTIONS" ? new Response(null, { status: 204 }) : await ia(request, env);
+      const r = request.method === "OPTIONS" ? new Response(null, { status: 204 }) : await api(request, env);
       if (ok) {
         r.headers.set("access-control-allow-origin", origin);
         r.headers.set("access-control-allow-methods", "POST, OPTIONS");
