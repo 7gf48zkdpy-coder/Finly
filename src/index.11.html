@@ -7,8 +7,46 @@ document.addEventListener('click',function(e){var a=e.target.closest('[data-remd
   if(a.dataset.remdone){d.remind=1;save();return}
   var ta=$('#remTxt'),ok=function(){d.remind=1;save();toast('Copié : colle-le dans l’app Rappels')},fb=function(){if(ta){ta.focus();ta.select();try{ta.setSelectionRange(0,ta.value.length)}catch(er){}}toast('Sélectionne le texte ci-dessous et copie-le')};
   try{navigator.clipboard.writeText(ta?ta.value:'').then(ok,fb)}catch(er){fb()}});
+/* ----- achats payés en plusieurs fois : Klarna, Alma, PayPal… ----- */
+var FRACP=['Klarna','Alma','PayPal','Oney','Floa','Scalapay','Cofidis','Autre'],FRED={id:null};
+function fracOpen(){return docOpen(bud()).filter(function(d){return d.k==='fractionne'})}
+function fracEdit(id,who){var d=id?(bud().docs||[]).filter(function(x){return x.id===id})[0]:null,P=(d&&d.plan)||{},n=+P.n||3,w=P.who||who||(d?'Autre':'Klarna');FRED={id:d?d.id:null,paid:d?1:0};
+  var known=FRACP.indexOf(w)>=0?w:'Autre';
+  sheet('<div class="sheet-top"><span class="k">Paiement en plusieurs fois</span><button class="xbtn" data-close="1" aria-label="Fermer">✕</button></div><h2 class="title-xl">'+(d?'Modifier l’achat':'Un achat en plusieurs fois')+'</h2>'+
+   '<div class="field"><label>Avec qui ?</label><div class="dkchips" role="radiogroup" aria-label="Organisme">'+FRACP.map(function(x){return '<button type="button" role="radio" data-fracw="'+x+'" aria-checked="'+(x===known)+'">'+x+'</button>'}).join('')+'</div><input type="hidden" id="frW" value="'+esc(known==='Autre'&&w!=='Autre'?w:known)+'"></div>'+
+   bField('frL','Quel achat ?',d?d.l:'','text',' placeholder="Ex. : baskets, Zalando"')+
+   bField('frT','Prix total, frais compris (€)',d?d.a:'')+
+   '<div class="field"><label>En combien de fois ?</label><div class="dkchips" role="radiogroup" aria-label="Nombre de paiements">'+[1,2,3,4,10,12].concat([1,2,3,4,10,12].indexOf(n)<0?[n]:[]).map(function(x){return '<button type="button" role="radio" data-fracn="'+x+'" aria-checked="'+(x===n)+'">'+(x===1?'1 fois, plus tard':x+' fois')+'</button>'}).join('')+'</div><input type="hidden" id="frN" value="'+n+'"></div>'+
+   '<div class="field"><label for="frF">Date du 1er paiement</label><input id="frF" class="bdate" type="date" value="'+esc(P.first||(d&&d.due)||ymdL(today0()))+'"></div>'+
+   '<div class="btxrow"><div class="field"><label for="frS">Ensuite</label><select id="frS" class="search"><option value="m"'+(P.step==='30'?'':' selected')+'>Chaque mois</option><option value="30"'+(P.step==='30'?' selected':'')+'>Tous les 30 jours</option></select></div>'+bField('frP','Déjà payés',+P.paid||0,'number',' step="1"')+'</div>'+
+   '<div class="note" id="frX"></div><button class="btn" data-fracsave="1">'+(d?'Enregistrer':'Ajouter')+'</button>');fracCheck()}
+function fracRead(){var v=function(i){return (($('#'+i)||{}).value)||''},n=Math.max(1,Math.round(bnum(v('frN')))),T=Math.round(bnum(v('frT'))*100)/100;
+  return {l:v('frL').trim(),a:T,plan:{n:n,amt:Math.ceil(Math.round(T*100)/n)/100,first:v('frF'),step:v('frS')==='30'?'30':'m',who:v('frW')==='Autre'?'':v('frW'),paid:Math.min(n,Math.max(0,Math.round(bnum(v('frP')))))}}}
+function fracCheck(){var x=$('#frX');if(!x)return;var o=fracRead(),P=o.plan,t=ymdL(today0()),pi=$('#frP');
+  /* tant que la case n'est pas touchée : les dates déjà passées (ou aujourd'hui) comptent comme payées */
+  if(pi&&!FRED.paid&&P.first){var k=0;while(k<P.n&&planDate(P,k)<=t)k++;P.paid=k;pi.value=k}
+  if(!(o.a>0)||!P.first){x.textContent='';return}
+  var h=[];for(var i=0;i<P.n;i++)h.push((i<P.paid?'✓ ':'')+eurD(i===P.n-1?Math.max(0,o.a-P.amt*(P.n-1)):P.amt)+' le '+frShort(planDate(P,i)));x.textContent=h.join(' · ')}
+function fracSection(){var L=fracOpen();if(!L.length)return '<button class="btn ghost small" data-fracnew="Klarna">🛍 Ajouter un paiement Klarna, Alma, PayPal…</button>';
+  var rem=L.reduce(function(a,d){return a+docLeft(d)},0),mk=bmonth(),due=0;
+  L.forEach(function(d){var I=docPlanInfo(d);if(!I)return;for(var i=I.paid;i<I.n;i++)if(planDate(d.plan,i).slice(0,7)===mk)due+=i===I.n-1?Math.max(0,(+d.a||0)-I.amt*(I.n-1)):I.amt});
+  return '<div class="fxsec"><h2>En plusieurs fois</h2><span class="num">reste '+eurD(rem)+'</span></div><div class="grp">'+L.map(docRow).join('')+'</div><p class="note" style="text-align:center">'+(due>0?'Encore '+eurD(due)+' à payer ce mois-ci.':'Plus rien à payer ce mois-ci.')+' <button class="lnk" data-fracnew="Klarna">Ajouter un achat</button></p>'}
+document.addEventListener('click',function(e){var t=e.target.closest('[data-fracnew],[data-fracw],[data-fracn],[data-fracsave]');if(!t)return;var d=t.dataset;
+  if(d.fracnew){fracEdit(null,d.fracnew);return}
+  if(d.fracw||d.fracn){t.parentNode.querySelectorAll('button').forEach(function(x){x.setAttribute('aria-checked',String(x===t))});
+    if(d.fracw){$('#frW').value=d.fracw;return}
+    var was=$('#frN').value,f=$('#frF'),t0=ymdL(today0());$('#frN').value=d.fracn;
+    if(!FRED.id&&d.fracn==='1'&&f.value===t0)f.value=addDays(30);else if(!FRED.id&&was==='1'&&d.fracn!=='1'&&f.value===addDays(30))f.value=t0;
+    fracCheck();return}
+  var o=fracRead(),b;if(!(o.a>0)){toast('Indique le prix total');return}if(!o.plan.first){toast('Indique la date du 1er paiement');return}
+  o.l=o.l||(o.plan.who?'Achat '+o.plan.who:'Achat en plusieurs fois');
+  var x=FRED.id?(bud().docs||[]).filter(function(y){return y.id===FRED.id})[0]:docAdd({k:'fractionne',l:o.l,a:o.a,due:o.plan.first,maj:0});if(!x)return;
+  o.plan.hist=(x.plan&&x.plan.hist)||[];x.l=o.l;x.a=o.a;x.due=o.plan.first;x.late=0;x.snooze='';x.plan=o.plan;
+  if(o.plan.paid>=o.plan.n){x.status='paid';x.paidAt=Date.now()}
+  b=bud();save();closeSheet();render();toast(x.status==='paid'?'Achat déjà entièrement payé':FRED.id?'Enregistré':'Ajouté : l’app te rappellera chaque paiement')});
+document.addEventListener('input',function(e){if(/^fr[TFSP]$/.test(e.target.id)){if(e.target.id==='frP')FRED.paid=1;fracCheck()}});
 function bManual(){sheet('<div class="sheet-top"><span class="k">Saisir à la main</span><button class="xbtn" data-close="1" aria-label="Fermer">✕</button></div><h2 class="title-xl">Qu’est-ce que tu veux ajouter ?</h2>'+
-  '<div class="btiles"><button class="btile" data-docnew="1"><span>🧾</span><b>Un papier à payer</b><small>Facture, amende, impôt, mise en demeure</small></button><button class="btile" data-bnew="autres|"><span>🛒</span><b>Une dépense régulière</b><small>Loyer, courses, essence, abonnement</small></button><button class="btile" data-binc="new"><span>💶</span><b>Un revenu</b><small>Salaire, aides, pension</small></button><button class="btile" data-bdebt="new"><span>🏦</span><b>Un crédit</b><small>Prêt auto, conso, immobilier</small></button></div>')}
+  '<div class="btiles"><button class="btile" data-docnew="1"><span>🧾</span><b>Un papier à payer</b><small>Facture, amende, impôt, mise en demeure</small></button><button class="btile" data-bnew="autres|"><span>🛒</span><b>Une dépense régulière</b><small>Loyer, courses, essence, abonnement</small></button><button class="btile" data-fracnew="Klarna"><span>🛍</span><b>Un achat en plusieurs fois</b><small>Klarna, Alma, PayPal, Oney…</small></button><button class="btile" data-binc="new"><span>💶</span><b>Un revenu</b><small>Salaire, aides, pension</small></button><button class="btile" data-bdebt="new"><span>🏦</span><b>Un crédit</b><small>Prêt auto, conso, immobilier</small></button></div>')}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-docplan],[data-docplansave],[data-docplanstop],[data-docinst],[data-docinstno],[data-docinstundo],[data-docview],[data-docpaid],[data-docno],[data-doclater],[data-docics],[data-docedit],[data-docdel],[data-docundo],[data-docnew],[data-docsave],[data-dock],[data-bman],[data-bgo]');if(!t)return;var d=t.dataset,b=bud(),find=function(id){return (b.docs||[]).filter(function(x){return x.id===id})[0]};
   if(d.bgo){b.btab=d.bgo;save();closeSheet();if(tab!=='budget')tab='budget';render();window.scrollTo(0,0);return}
   if(d.bman){bManual();return}
