@@ -27,8 +27,9 @@ function fxInvest(c){var I=invS(),steps=bSteps(c),done=steps.slice(0,5).filter(f
   return res+more('ivplan','Mon plan de placements',I.lines.length+' placement'+(I.lines.length>1?'s':'')+' · profil '+P[0].toLowerCase(),prof+mine)+ready+'<p class="note">Outil pédagogique, pas un conseil en investissement : c’est toi qui choisis tes placements.</p>'}
 function fxEpargne(c){var ep=FX.ep||'plan',I=invS();
   var seg='<div class="seg" role="group" aria-label="Section"><button data-fxep="objectifs" aria-pressed="'+(ep==='objectifs')+'">Épargner</button><button data-fxep="plan" aria-pressed="'+(ep!=='objectifs')+'">Investir</button></div>';
-  var body=ep==='decouvrir'?'<button class="bback" data-fxep="plan">‹ Investir</button><div class="note" style="font-size:15px">Tout ce dans quoi tu peux investir, du plus sûr au plus risqué. Touche une ligne pour la comprendre, puis ajoute-la à ton plan.</div>'+fxCatalog(I)+fxEnv()+more('invhow','Les mots à connaître','ETF, compte-titres, SCPI…',INVHOW)+fxBuffett():
-   ep==='objectifs'?bObjectifs(c):realCard()+fxInvest(c);
+  var body=ep==='decouvrir'?'<button class="bback" data-fxep="plan">‹ Investir</button><div class="note" style="font-size:15px">Tout ce dans quoi tu peux investir, du plus sûr au plus risqué. Touche une ligne pour la comprendre, puis ajoute-la à ton plan.</div>'+fxCatalog(I)+fxEnv()+more('invhow','Les mots à connaître','ETF, compte-titres, SCPI…',INVHOW):
+   ep==='business'?fxBusiness():
+   ep==='objectifs'?bObjectifs(c):realCard()+'<button class="bact3" data-fxep="business"><span class="bai2 ico" style="font-size:18px;align-items:center;justify-content:center">💡</span><span><b>Les business que j’aime</b><small>Comment ils gagnent de l’argent, forces et risques</small></span><span class="chev">›</span></button>'+fxInvest(c);
   return fxPage('Épargne','Mettre de côté, puis investir',seg+body)}
 document.addEventListener('click',function(e){var t=e.target.closest('[data-fxep]');if(!t)return;FX.ep=t.dataset.fxep;render();var v=$('#bbody');if(v&&v.scrollIntoView)window.scrollTo(0,0)});
 var BSUB={plan:'Mon plan',papiers:'Mes papiers',depenses:'Revenus et dépenses',suivi:'Ce mois-ci',dettes:'Dettes et crédits',objectifs:'Objectifs et épargne'};
