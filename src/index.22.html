@@ -167,6 +167,8 @@ html.standalone{height:auto!important;min-height:max(100vh,calc(100% + env(safe-
 .pfg.go i{animation:pfgr .5s cubic-bezier(.2,.8,.2,1)}@keyframes pfgr{from{transform:scaleX(0)}}}
 /* moins d'animations décoratives */
 .home>*{animation:none!important}
+@media (prefers-reduced-motion:no-preference){.home.hin>*{animation:hin .55s cubic-bezier(.2,.8,.2,1) both!important}.home.hin>*:nth-child(2){animation-delay:.07s!important}.home.hin>*:nth-child(3){animation-delay:.14s!important}.home.hin>*:nth-child(4){animation-delay:.21s!important}.home.hin>*:nth-child(n+5){animation-delay:.28s!important}
+@keyframes hin{from{opacity:0;transform:translateY(22px) scale(.98)}}.home.hin .bstack{animation:hinb .8s .15s cubic-bezier(.2,.8,.2,1) both;transform-origin:left}@keyframes hinb{from{transform:scaleX(0)}}}
 .card .list{margin-inline:-16px!important;background:transparent!important}
 </style>
 

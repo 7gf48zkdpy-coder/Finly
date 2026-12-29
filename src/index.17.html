@@ -36,7 +36,16 @@ function render(){
   var bb=bud(),cc=bCalc();if(tab==='budget'||['apprendre','actus','portefeuille','marches'].indexOf(tab)>=0)tab='accueil';
   if(tab==='accueil'&&bb.btab&&bb.btab!=='home'&&bb.btab!=='plan'){var mp={papiers:'papiers',depenses:'depenses',suivi:'depenses',dettes:'dettes',objectifs:'epargne'}[bb.btab];if(mp){FX.dep=bb.btab==='suivi'?'suivi':'budget';tab=mp;bb.btab='home';renderTabs()}}
   v.innerHTML = tab==='depenses'?fxDepenses(cc):tab==='papiers'?fxPage('À payer','',bPapersPage()+dettesLink(cc)):tab==='dettes'?'<div class="screen budget"><button class="bback" data-go="papiers">‹ À payer</button><h1 class="bsubh">Dettes et crédits</h1><div id="bbody" class="bbody">'+bDettes(cc)+'</div></div>':tab==='epargne'?fxEpargne(cc):tab==='profil'?screenProfil():screenBudget();
+  if(tab!==HIN.tab){HIN.tab=tab;if(tab==='accueil')homeIn()}
 }
+/* arrivée sur l'accueil : les cartes montent une à une et le montant défile */
+var HIN={tab:null};
+function homeIn(){var h=$('#view .home');if(!h||matchMedia('(prefers-reduced-motion:reduce)').matches||document.documentElement.classList.contains('ac-on'))return;
+  h.classList.remove('hin');void h.offsetWidth;h.classList.add('hin');setTimeout(function(){h.classList.remove('hin')},1300);
+  var el=h.querySelector('.bhero2 .big'),v=el?Math.abs(bCalc().left):0;if(!el||v<1)return;var end=el.textContent,sg=end.charAt(0)==='−'?'−':'',t0=performance.now(),D=800;
+  requestAnimationFrame(function f(t){if(!el.isConnected)return;var k=Math.min(1,Math.max(0,(t-t0)/D));el.textContent=k<1?sg+eur0(Math.round(v*(1-Math.pow(1-k,3)))):end;if(k<1)requestAnimationFrame(f)});setTimeout(function(){el.textContent=end},D+300)}
+/* après l'écran de lancement, la connexion ou le code */
+new MutationObserver(function(){var on=document.documentElement.classList.contains('ac-on');if(HIN.on&&!on&&tab==='accueil')homeIn();HIN.on=on}).observe(document.documentElement,{attributes:true,attributeFilter:['class']});
 function softRefresh(){
   // light refresh of live numbers without rebuilding inputs
   if(tab==='marches'&&S.mview==='sim'){var ml=$('[data-live="mlist"]');if(ml){var tmp=document.createElement('div');tmp.innerHTML=screenMarches();ml.innerHTML=tmp.querySelector('[data-live="mlist"]').innerHTML}}
