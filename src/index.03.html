@@ -153,7 +153,7 @@ function applyTheme(id){
   ['bg','card','card2','sep','text','sec','acc','on','up','down','g1','g2','glow'].forEach(function(k){r.setProperty('--'+k,t[k])});
   r.setProperty('color-scheme', t.dark?'dark':'light');
   ['ti1','ti2','ti3'].forEach(function(k){if(t[k])r.setProperty('--'+k,t[k])});
-  var d=document.documentElement.dataset;d.theme=t.id;d.style=t.apple?'apple':'classic';d.light=t.dark?'0':'1';
+  var d=document.documentElement.dataset;d.theme=t.id;d.style='apple';d.light=t.dark?'0':'1';
   var m=document.querySelector('meta[name="theme-color"]');if(m)m.setAttribute('content',t.bg);
 }
 

@@ -3,7 +3,12 @@
 // Réservé aux comptes connectés. Rien n'est enregistré : ni photo, ni texte.
 const SUPABASE_URL = "https://kfyblltpzbbkbqcgcgyu.supabase.co";
 const SUPABASE_KEY = "sb_publishable_59-vAMgtakYJx58HkFoXjQ_57HSY7FH"; // clé publique, comme dans cloud.js
-const MODEL = "@cf/google/gemma-4-26b-a4b-it";
+// le second modèle ne sert que si le premier est en panne
+const MODELS = [
+  ["@cf/google/gemma-4-26b-a4b-it", { max_completion_tokens: 6000, chat_template_kwargs: { enable_thinking: false } }],
+  ["@cf/meta/llama-4-scout-17b-16e-instruct", { max_tokens: 4000 }]
+];
+const ORIGINS = ["https://finly-app-fc4j.netlify.app"]; // autres adresses de Finly autorisées à utiliser l'IA
 const MAX_IMAGES = 6, MAX_BODY = 12e6, MAX_PROMPT = 24000;
 
 const reply = (o, status = 200) => new Response(JSON.stringify(o), {
@@ -47,27 +52,39 @@ async function ia(request, env) {
   const content = images.length
     ? images.map(url => ({ type: "image_url", image_url: { url } })).concat([{ type: "text", text: prompt }])
     : prompt;
-  try {
-    const r = await env.AI.run(MODEL, {
-      messages: [{ role: "user", content }],
-      max_completion_tokens: 6000,
-      temperature: 0.1,
-      chat_template_kwargs: { enable_thinking: false }
-    });
-    const text = textOf(r);
-    return text ? reply({ text }) : reply({ error: "empty" }, 502);
-  } catch (e) {
-    const m = String((e && e.message) || e);
-    console.error("ia", m.slice(0, 300));
-    // quota gratuit du jour atteint ou IA saturée
-    if (/4006|3036|3040|neuron|allocation|capacity|rate|limit/i.test(m)) return reply({ error: "rate_limited" }, 429);
-    return reply({ error: "ia" }, 502);
+  let last = "empty";
+  for (const [model, options] of MODELS) {
+    try {
+      const text = textOf(await env.AI.run(model, { messages: [{ role: "user", content }], temperature: 0.1, ...options }));
+      if (text) return reply({ text });
+      last = "empty";
+      console.error("ia", model, "réponse vide");
+    } catch (e) {
+      const m = String((e && e.message) || e);
+      console.error("ia", model, m.slice(0, 300));
+      // quota gratuit du jour atteint : inutile d'essayer l'autre modèle
+      if (/4006|3036|neuron|allocation/i.test(m)) return reply({ error: "rate_limited" }, 429);
+      const n = m.match(/\b\d{4}\b/);
+      last = /3040|capacity/i.test(m) ? "rate_limited" : "ia" + (n ? "_" + n[0] : "");
+    }
   }
+  return reply({ error: last }, last === "rate_limited" ? 429 : 502);
 }
 
 export default {
   async fetch(request, env) {
-    if (new URL(request.url).pathname === "/api/ia") return ia(request, env);
+    if (new URL(request.url).pathname === "/api/ia") {
+      const origin = request.headers.get("origin"), ok = ORIGINS.includes(origin);
+      const r = request.method === "OPTIONS" ? new Response(null, { status: 204 }) : await ia(request, env);
+      if (ok) {
+        r.headers.set("access-control-allow-origin", origin);
+        r.headers.set("access-control-allow-methods", "POST, OPTIONS");
+        r.headers.set("access-control-allow-headers", "authorization, content-type");
+        r.headers.set("access-control-max-age", "86400");
+      }
+      r.headers.set("vary", "origin");
+      return r;
+    }
     return env.ASSETS.fetch(request);
   }
 };

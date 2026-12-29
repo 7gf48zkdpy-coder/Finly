@@ -258,6 +258,8 @@
   };
 
   /* ---------- IA (lecture de photos, coach) : passe par /api/ia, voir worker/index.js ---------- */
+  // L'IA tourne sur Cloudflare : l'appli ouverte depuis une autre adresse (Netlify) l'appelle à distance.
+  var IA_URL = (/\.workers\.dev$/.test(location.hostname) ? "" : "https://finly.7gf48zkdpy.workers.dev") + "/api/ia";
   function iaErr(code) { return Object.assign(new Error(code), { code: code }); }
   function toDataUrl(blob) {
     return new Promise(function (ok, ko) { var r = new FileReader(); r.onload = function () { ok(String(r.result)); }; r.onerror = function () { ko(iaErr("image_rejected")); }; r.readAsDataURL(blob); });
@@ -267,7 +269,7 @@
     return Promise.all([session(), Promise.all((opt.images || []).map(toDataUrl))]).then(function (a) {
       return a[0].sb.auth.getSession().then(function (r) {
         var t = r.data && r.data.session && r.data.session.access_token;
-        return fetch("/api/ia", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ prompt: prompt, images: a[1] }) });
+        return fetch(IA_URL, { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ prompt: prompt, images: a[1] }) });
       });
     }).then(function (r) {
       return r.json().catch(function () { return {}; }).then(function (j) {
@@ -282,7 +284,11 @@
     return ia(prompt, opt).then(function (r) {
       var t = r.text, i = t.search(/[\[{]/), j = Math.max(t.lastIndexOf("}"), t.lastIndexOf("]"));
       if (i < 0 || j < i) throw iaErr("json");
-      try { return JSON.parse(t.slice(i, j + 1)); } catch (e) { throw iaErr("json"); }
+      t = t.slice(i, j + 1);
+      try { return JSON.parse(t); } catch (e) {
+        // petites fautes fréquentes : « +0.02 » au lieu de 0.02, virgule en trop
+        try { return JSON.parse(t.replace(/([:\[,]\s*)\+(?=\d)/g, "$1").replace(/,(\s*[}\]])/g, "$1")); } catch (e2) { throw iaErr("json"); }
+      }
     });
   };
 
