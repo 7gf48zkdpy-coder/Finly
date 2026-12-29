@@ -142,7 +142,7 @@ document.addEventListener('submit',function(e){
   if(e.target.id==='bcForm'){e.preventDefault();var q=$('#bcIn').value.trim();if(q.length<3)return;bAsk('free',q);return}
 },true);
 document.addEventListener('input',function(e){var id=e.target.id;
-  if(id==='bExtra'){var b=bud();b.extra=+e.target.value;$('#bExtraV').textContent=eur0(b.extra);var sim=bDebtSim(b.extra,b.strat,true),base=bDebtSim(0,b.strat,false);$('#bDebtOut').innerHTML=bDebtOut(sim,base,Math.max(0,base.interest-sim.interest));clearTimeout(window._bxt);window._bxt=setTimeout(save,400);return}
+  if(id==='bExtra'){var b=bud();b.extra=+e.target.value;$('#bExtraV').textContent=eur0(b.extra);var sim=bDebtSim(b.extra,b.strat,true),base=bDebtSim(0,b.strat,false);$('#bDebtOut').innerHTML=bDebtOut(sim,base,Math.max(0,base.interest-sim.interest));if($('#dEnd'))$('#dEnd').innerHTML=dEnd(sim);clearTimeout(window._bxt);window._bxt=setTimeout(save,400);return}
   if(id==='bfA'||id==='bfN'||id==='bfF'){var m=$('#bfM');if(m)m.textContent='Soit '+eur0(bmon({a:bnum(($('#bfA')||{}).value),n:bnum(($('#bfN')||{}).value)||1,f:($('#bfF')||{}).value}))+' par mois.'}
 });
 document.addEventListener('change',function(e){if(/^af_/.test(e.target.id)&&bud().foyer){var bb=bud();bb.foyer=bFoyerRead('af_');save();render();var L=$('#bAidList');if(L)L.innerHTML=bAidList(bCalc());return}if(e.target.id==='bfK'){var T=BDEBT[e.target.value],nn=$('#bfKN');if(nn){nn.textContent=T[3];nn.hidden=!T[3]}var rr=$('#bfR');if(rr&&!BED.id)rr.value=T[1];return}if(e.target.id==='bfF'){var m=$('#bfM');if(m)m.textContent='Soit '+eur0(bmon({a:bnum(($('#bfA')||{}).value),n:bnum(($('#bfN')||{}).value)||1,f:e.target.value}))+' par mois.'}});
