@@ -12,7 +12,8 @@ async function get(url) {
       if (r.ok) return await r.json();
       if (r.status === 404) return null;
       console.log("SEC", r.status, url);
-    } catch (e) { console.log("réseau", e.message, url); }
+      if (r.status === 403) throw Object.assign(new Error("refus de la SEC : " + (await r.text()).replace(/<style[\s\S]*?<\/style>|<[^>]+>/g, " ").replace(/\s+/g, " ").slice(0, 900)), { stop: true });
+    } catch (e) { if (e.stop) throw e; console.log("réseau", e.message, url); }
     await wait(2000 * (i + 1));
   }
   throw new Error("SEC injoignable : " + url);
