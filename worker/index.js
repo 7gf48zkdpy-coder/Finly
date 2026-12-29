@@ -82,7 +82,7 @@ async function t212(request) {
   try { const raw = await request.text(); if (raw.length > 2000) throw 0; b = JSON.parse(raw); } catch (e) { return reply({ error: "bad_request" }, 400); }
   const id = String((b && b.id) || ""), secret = String((b && b.secret) || "");
   if (!/^[\x21-\x7e]{10,300}$/.test(id) || !/^[\x21-\x7e]{10,300}$/.test(secret) || id.includes(":")) return reply({ error: "bad_request" }, 400);
-  const get = path => fetch(T212 + path, { method: "GET", redirect: "error", headers: { authorization: "Basic " + btoa(id + ":" + secret), accept: "application/json" } });
+  const get = path => fetch(T212 + path, { method: "GET", redirect: "manual", headers: { "user-agent": "Finly/1.0", authorization: "Basic " + btoa(id + ":" + secret), accept: "application/json" } });
   try {
     const [p, s] = await Promise.all([get("positions"), get("account/summary").catch(() => null)]);
     if (!p.ok) return reply({ error: { 401: "t212_key", 403: "t212_scope", 429: "rate_limited" }[p.status] || "t212_" + p.status }, p.status === 429 ? 429 : 502);
@@ -100,7 +100,7 @@ async function t212(request) {
     const cur = (sum && sum.currency) || (list[0] && list[0].walletImpact && list[0].walletImpact.currency) || "EUR";
     return reply({ lines, currency: cur, cash: cash ? (+cash.availableToTrade || 0) + (+cash.inPies || 0) : null });
   } catch (e) {
-    console.error("t212", String((e && e.name) || "erreur"));
+    console.error("t212", String((e && e.name) || "erreur"), String((e && e.message) || "").replaceAll(secret, "***").replaceAll(id, "***").slice(0, 200));
     return reply({ error: "t212_reseau" }, 502);
   }
 }
