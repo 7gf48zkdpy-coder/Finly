@@ -2,7 +2,7 @@
 <html lang="fr">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Finly · VTC</title>
 <meta name="theme-color" content="#120c10">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -23,7 +23,7 @@
   --st:env(safe-area-inset-top,0px);--sb:env(safe-area-inset-bottom,0px);
 }
 *{box-sizing:border-box;min-width:0;-webkit-tap-highlight-color:transparent}
-html{background:var(--bg)}
+html{background:var(--bg);touch-action:pan-x pan-y}
 body{margin:0;min-height:100dvh;color:var(--ink);font:16px/1.5 var(--font);-webkit-font-smoothing:antialiased;overflow-x:clip;
   background:radial-gradient(120% 55% at 100% -5%,rgba(240,88,143,.16),transparent 60%),radial-gradient(90% 45% at 0% 0%,rgba(255,159,67,.12),transparent 55%),var(--bg);background-attachment:fixed}
 button,input,select,textarea{font:inherit;color:inherit}
@@ -262,6 +262,7 @@ function vAccueil(){
     </div>
     <button class="btn ghost" id="addpay">J’ai payé l’URSSAF / les impôts</button>
   </div>
+  ${t2card()}
   <div class="card"><h3>Par plateforme</h3><p class="sub">${PER_N[per]}${k.commission>0?` · commissions : <b style="color:var(--ink)">${eur(k.commission)}</b>`:""}</p>
     ${pl.length?pl.map(([n,v])=>`<div class="seuil"><div class="row"><span>${esc(n)}</span><b>${eur(v)}</b></div><div class="bar"><i style="width:${(v/maxp*100).toFixed(1)}%"></i></div></div>`).join(""):`<div class="empty">Pas encore de recettes sur cette période.</div>`}
   </div>
@@ -398,6 +399,63 @@ function paySheet(){
 function photoSheet(id){ DB.get(id).then(b=>{ if(!b) return toast("Photo introuvable"); const u=URL.createObjectURL(b), s=document.createElement("div"); s.className="sheet";
   s.innerHTML=`<div><img src="${u}" alt="Ticket" style="width:100%;border-radius:18px;display:block"><button class="btn ghost" id="ph-close">Fermer</button></div>`;
   document.body.appendChild(s); const close=()=>{ URL.revokeObjectURL(u); s.remove(); }; s.addEventListener("click",e=>{ if(e.target===s||e.target.id==="ph-close") close(); }); }).catch(()=>toast("Photo introuvable")); }
+
+/* ---- Trading 212 : trésorerie investie (lecture seule, codes gardés sur l'appareil) ---- */
+const T2={busy:false,at:0,err:"",d:null};
+const t2api=()=>window.FinlyCloud&&FinlyCloud.t212vtc;
+const t2on=()=>!!(t2api()&&t2api().on());
+const T2_ERR={t212_key:"Trading 212 refuse ces codes. Vérifie les deux, ou crée une nouvelle clé.",t212_scope:"Il manque une permission : recrée la clé avec Account data et Portfolio cochés.",rate_limited:"Trop de demandes à Trading 212 : réessaie dans une minute.",not_connected:"Reconnecte-toi à ton compte Finly pour utiliser Trading 212.",t212_devise:"Seuls les comptes Trading 212 en euros sont pris en charge pour l’instant."};
+const t2msg=c=>T2_ERR[c]||"Trading 212 ne répond pas pour le moment. Réessaie plus tard.";
+const sgn=v=>(v>0?"+":"")+eur2(v);
+function t2card(){
+  if(!t2on()) return `<div class="card" id="t2card"><h3>Trésorerie investie</h3><p class="sub">Suis ici l’argent de ton activité placé sur Trading 212. Lecture seule : Finly ne peut ni acheter, ni vendre, ni retirer.</p><button class="btn" data-t2="open">Connecter Trading 212</button></div>`;
+  const d=T2.d, err=T2.err?`<div class="alert">${esc(T2.err)}</div>`:"";
+  const foot=`<div class="grid2"><button class="btn ghost" data-t2="off">Déconnecter</button><button class="btn ghost" data-t2="sync">Actualiser</button></div>`;
+  if(!d) return `<div class="card" id="t2card"><h3>Trésorerie investie</h3>${err||`<p class="sub">Lecture de tes positions…</p>`}${foot}</div>`;
+  const val=d.lines.reduce((s,l)=>s+l.value,0), known=d.lines.filter(l=>l.cost>0), cost=known.reduce((s,l)=>s+l.cost,0), gain=known.reduce((s,l)=>s+l.value-l.cost,0);
+  return `<div class="card" id="t2card"><h3>Trésorerie investie</h3><p class="sub">Trading 212 · ${new Date(T2.at).toLocaleTimeString("fr-FR",{hour:"2-digit",minute:"2-digit"})}</p>
+    <div class="num" style="font-size:34px;font-weight:700;margin-top:8px">${eur2(val+(d.cash||0))}</div>
+    ${cost>0?`<p class="sub"><b class="${gain<0?"neg":"pos"}">${sgn(gain)} (${(gain/cost*100).toLocaleString("fr-FR",{maximumFractionDigits:1})} %)</b> sur tes positions</p>`:""}${err}
+    <div class="lines">${[...d.lines].sort((a,b)=>b.value-a.value).map(l=>`<div class="line"><div class="t"><b>${esc(l.name)}</b><span>${esc(l.ticker.split("_")[0])}</span></div><div class="v">${eur2(l.value)}${l.cost>0?`<small class="${l.value<l.cost?"neg":"pos"}">${sgn(l.value-l.cost)}</small>`:""}</div></div>`).join("")}
+      ${d.cash!=null?`<div class="line"><div class="t"><b>Non investi</b><span>disponible sur Trading 212</span></div><div class="v">${eur2(d.cash)}</div></div>`:""}</div>
+    <p class="hint">Ce que tu verses sur Trading 212 n’est pas retiré de « Argent que tu peux utiliser ».</p>${foot}</div>`;
+}
+function t2paint(){ const x=$("#t2card"); if(x) x.outerHTML=t2card(); }
+function t2sync(force){
+  if(!t2on()||T2.busy||(!force&&Date.now()-T2.at<55000)) return;
+  T2.busy=true; T2.at=Date.now();
+  t2api().read().then(j=>{ if(!t2on()) return; if(j.currency!=="EUR") throw {code:"t212_devise"}; T2.d=j; T2.err=""; T2.at=Date.now(); })
+    .catch(e=>{ T2.err=t2msg(e&&e.code); }).then(()=>{ T2.busy=false; t2paint(); });
+}
+function t2sheet(){
+  if(!t2api()) return toast("Connexion indisponible ici");
+  const perso=FinlyCloud.t212&&FinlyCloud.t212.on(), s=document.createElement("div"); s.className="sheet";
+  s.innerHTML=`<div role="dialog" aria-label="Connecter Trading 212"><h3 style="font-size:22px">Connecter Trading 212</h3>
+    ${perso?`<button class="btn" id="t2-same">Utiliser le compte déjà dans Finly</button><p class="hint">Tout ce compte s’affichera ici, tes placements perso compris. Sinon, colle les codes d’un autre compte :</p>`:""}
+    <p class="sub" style="margin-top:12px">1. Trading 212 → Réglages → API (Beta) → Générer une clé.<br>2. Coche seulement <b>Account data</b> et <b>Portfolio</b>, accès IP sans restriction.<br>3. Colle les deux codes ici.</p>
+    <form id="t2-form"><label for="t2-id">Clé API</label><input class="in" id="t2-id" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false">
+    <label for="t2-sec">Clé secrète</label><input class="in" id="t2-sec" type="password" autocomplete="off">
+    <div class="alert hide" id="t2-err" role="alert"></div>
+    <div class="grid2"><button type="button" class="btn ghost" id="t2-cancel">Annuler</button><button class="btn" id="t2-ok">Connecter</button></div></form>
+    <p class="hint">Tes codes restent sur ce téléphone, jamais dans la sauvegarde en ligne.</p></div>`;
+  document.body.appendChild(s);
+  const q=x=>s.querySelector(x), close=()=>s.remove(), bad=m=>{ q("#t2-err").textContent=m; q("#t2-err").classList.remove("hide"); q("#t2-ok").disabled=false; q("#t2-ok").textContent="Connecter"; };
+  const connect=(k,slot)=>{ q("#t2-err").classList.add("hide"); q("#t2-ok").disabled=true; q("#t2-ok").textContent="Connexion…";
+    t2api().read(k).then(j=>{ if(j.currency!=="EUR") throw {code:"t212_devise"}; if(!s.isConnected) return; t2api().save(slot); T2.d=j; T2.err=""; T2.at=Date.now(); close(); t2paint(); toast("Trading 212 connecté ✓"); }).catch(e=>bad(t2msg(e&&e.code))); };
+  s.addEventListener("click",e=>{ if(e.target===s) close(); }); q("#t2-cancel").addEventListener("click",close);
+  if(perso) q("#t2-same").addEventListener("click",()=>connect(FinlyCloud.t212.keys(),{same:true}));
+  q("#t2-form").addEventListener("submit",e=>{ e.preventDefault(); const k={id:q("#t2-id").value.trim(),secret:q("#t2-sec").value.trim()};
+    if(k.id.length<10||k.secret.length<10||/\s/.test(k.id+k.secret)) return bad("Vérifie les deux codes : ils semblent incomplets ou contiennent un espace."); connect(k,k); });
+}
+root.addEventListener("click",e=>{ const b=e.target.closest("[data-t2]"); if(!b) return;
+  if(b.dataset.t2==="open") return t2sheet();
+  if(b.dataset.t2==="sync"){ b.textContent="Lecture…"; return t2sync(true); }
+  if(!b.dataset.sure){ b.dataset.sure=1; b.textContent="Confirmer ?"; return; }
+  t2api().off(); T2.d=null; T2.err=""; T2.at=0; t2paint(); toast("Trading 212 déconnecté"); });
+setInterval(()=>{ if(document.visibilityState==="visible"&&$("#t2card")) t2sync(); },3000);
+
+/* pas de zoom : iPhone ignore le réglage de la page, il faut bloquer le geste */
+["gesturestart","gesturechange"].forEach(n=>document.addEventListener(n,e=>e.preventDefault(),{passive:false}));
 
 /* ================== rendu + événements ================== */
 function render(){

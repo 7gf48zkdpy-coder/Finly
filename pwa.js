@@ -4,6 +4,10 @@
   var standalone = window.navigator.standalone === true ||
     (window.matchMedia && window.matchMedia("(display-mode: standalone)").matches);
   if (standalone) document.documentElement.classList.add("standalone");
+  // pas de zoom : iPhone ignore le réglage de la page, il faut bloquer le geste
+  ["gesturestart", "gesturechange"].forEach(function (n) {
+    document.addEventListener(n, function (e) { e.preventDefault(); }, { passive: false });
+  });
   var secure = location.protocol === "https:" || location.hostname === "localhost" || location.hostname === "127.0.0.1";
   if ("serviceWorker" in navigator && secure) {
     window.addEventListener("load", function () {

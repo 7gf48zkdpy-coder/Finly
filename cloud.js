@@ -154,6 +154,7 @@
     },
     logout: function () {
       t212.off();
+      t212vtc.off();
       return client().then(function (sb) { return sb.auth.signOut(); }).then(function () {
         try { localStorage.setItem("finly-adopt", "1"); } catch (e) {}
       });
@@ -295,25 +296,35 @@
 
   /* ---------- Trading 212 : positions et cours actuels (lecture seule) ----------
      Les codes restent sur cet appareil : jamais dans la sauvegarde en ligne. */
-  var T212K = "finly-t212";
-  var t212 = {
-    on: function () { try { return !!localStorage.getItem(T212K); } catch (e) { return false; } },
-    off: function () { try { localStorage.removeItem(T212K); } catch (e) {} },
-    save: function (k) { localStorage.setItem(T212K, JSON.stringify({ id: k.id, secret: k.secret })); },
-    read: function (k) {
-      if (!k) { try { k = JSON.parse(localStorage.getItem(T212K)); } catch (e) {} }
-      if (!k) return Promise.reject(iaErr("t212_key"));
-      return session().then(function (s) { return s.sb.auth.getSession(); }).then(function (r) {
-        var t = r.data && r.data.session && r.data.session.access_token;
-        return fetch(API + "/api/t212", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ id: k.id, secret: k.secret }) });
-      }).then(function (r) {
-        return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !Array.isArray(j.lines)) throw iaErr(j.error || "t212_reseau"); return j; });
-      });
+  function t212Slot(key, parent) {
+    function get() {
+      var k = null;
+      try { k = JSON.parse(localStorage.getItem(key)); } catch (e) {}
+      return k && k.same ? (parent ? parent.keys() : null) : k; // « same » : même compte que dans Finly
     }
-  };
+    return {
+      keys: get,
+      on: function () { return !!get(); },
+      off: function () { try { localStorage.removeItem(key); } catch (e) {} },
+      save: function (k) { localStorage.setItem(key, JSON.stringify(k.same ? { same: true } : { id: k.id, secret: k.secret })); },
+      read: function (k) {
+        k = k || get();
+        if (!k) return Promise.reject(iaErr("t212_key"));
+        return session().then(function (s) { return s.sb.auth.getSession(); }).then(function (r) {
+          var t = r.data && r.data.session && r.data.session.access_token;
+          return fetch(API + "/api/t212", { method: "POST", headers: { "content-type": "application/json", authorization: "Bearer " + (t || "") }, body: JSON.stringify({ id: k.id, secret: k.secret }) });
+        }).then(function (r) {
+          return r.json().catch(function () { return {}; }).then(function (j) { if (!r.ok || !Array.isArray(j.lines)) throw iaErr(j.error || "t212_reseau"); return j; });
+        });
+      }
+    };
+  }
+  var t212 = t212Slot("finly-t212");
+  var t212vtc = t212Slot("finly-t212-vtc", t212); // trésorerie VTC : codes séparés du portefeuille perso
 
   window.FinlyCloud = {
     t212: t212,
+    t212vtc: t212vtc,
     account: account,
     use: function (name) {
       if (name === "user") return session().then(function (s) { return makeUser(s.sb, s.user); });
